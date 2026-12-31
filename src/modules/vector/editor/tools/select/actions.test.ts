@@ -26,7 +26,7 @@ describe("transformableIds", () => {
 });
 
 describe("addToSelection", () => {
-  it("足すノードの祖先と子孫を外して入れ替える", () => {
+  it("追加するノードの祖先と子孫を外して入れ替える", () => {
     const doc = sampleDocument();
     expect(addToSelection(doc, ["f", "r0"], ["r1"])).toEqual(["r0", "r1"]);
     expect(addToSelection(doc, ["r2", "r3", "r0"], ["grp"])).toEqual(["r3", "r0", "grp"]);
@@ -36,8 +36,8 @@ describe("addToSelection", () => {
 });
 
 describe("addToSelection の量", () => {
-  it("選択済み 2,000 個に 2,000 個を足しても固まらない", () => {
-    // 40 個の frame にそれぞれ 100 個の子。前半の子を選び、後半の子を足す
+  it("選択済み 2,000 個に 2,000 個を追加しても固まらない", () => {
+    // 40 個の frame にそれぞれ 100 個の子。前半の子を選び、後半の子を追加する
     const nodes: CanvasNode[] = [];
     const frames: string[] = [];
     const selected: string[] = [];
@@ -62,7 +62,7 @@ describe("addToSelection の量", () => {
     const result = addToSelection(doc, selected, adding);
     const elapsed = performance.now() - started;
     expect(result).toHaveLength(4_000);
-    // 祖先 (frame) を足すと子はすべて外れる
+    // 祖先 (frame) を追加すると子はすべて外れる
     expect(addToSelection(doc, result, ["f0"])).toHaveLength(4_000 - 100 + 1);
     expect(elapsed).toBeLessThan(100); // 以前の実装は 1 回 400 ms 以上かかった
   });

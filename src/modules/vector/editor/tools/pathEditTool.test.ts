@@ -136,7 +136,7 @@ describe("入る・出る (§4.13.2)", () => {
 });
 
 describe("点の選択", () => {
-  it("点を押すと選び、Shift で足す・外す", () => {
+  it("点を押すと選び、Shift で追加する・外す", () => {
     const { click, points } = setup();
     click(100, 100);
     expect(points()).toEqual([{ subpath: 0, index: 0 }]);
@@ -175,7 +175,7 @@ describe("点の選択", () => {
 });
 
 describe("点のドラッグ", () => {
-  it("選んだ点をハンドルと一緒に動かす。履歴 1 件で、箱を合わせ直す", () => {
+  it("選んだ点をハンドルと一緒に動かす。履歴 1 件で、ボックスを合わせ直す", () => {
     const { drag, node, s, points } = setup();
     drag([200, 200], [230.123, 215]);
     expect(s().revision).toBe(1);
@@ -302,7 +302,7 @@ describe("ダブルクリック", () => {
     expect(t.node().subpaths[0]!.points[1]).toMatchObject({ in: null, out: null, mirror: "none" });
   });
 
-  it("線分のダブルクリックで点を足し、その点を選ぶ", () => {
+  it("線分のダブルクリックで点を追加し、その点を選ぶ", () => {
     const t = setup();
     t.click(150, 200);
     t.down(150, 200, { clickCount: 2 });

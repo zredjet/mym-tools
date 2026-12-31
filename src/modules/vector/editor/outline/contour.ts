@@ -7,14 +7,14 @@
  * - 端 (開いた輪郭・破線の端): なし・丸・四角
  *
  * 部品の輪郭はどれも時計回り (y が下向きの画面で) にし、1 つの入力 (`nonzero`) にまとめてブーリアン演算の
- * 合体に渡す。時計回りの輪郭の巻き数はどこでも 0 以上なので、足し合わせた巻き数が 0 でない所が合体になる。
+ * 合体に渡す。時計回りの輪郭の巻き数はどこでも 0 以上なので、足し合わせた巻き数が 0 でない箇所が合体になる。
  *
  * 破線 1 本 (または実線の輪郭 1 本) の帯と外側の角と端は、1 本の輪郭にまとめる (よく知られた線の描き方と
  * 同じ。左の端の線を進み、終わりの端、右の端の線を戻り、始めの端。閉じた実線は左右の 2 本の閉じた輪郭)。
  * 角の内側は中心の点を通って折り返す。これは帯と角と端の輪郭を足し合わせ、重なった辺を打ち消したものと
  * 同じ巻き数になる。
  *
- * きつい側のある部分 (曲率半径が太さの半分より小さい) は、帯の輪郭が中心を越えて裏返る (巻き数 −1 の所が
+ * きつい側のある部分 (曲率半径が太さの半分より小さい) は、帯の輪郭が中心を越えて裏返る (巻き数 −1 の箇所が
  * できる)。そこで、その部分のきつい側は端の線の代わりに `pivot` (法線の交点) を通る折れ線にして、帯を
  * 「`pivot` から反対側の端の線までの扇形」にし (向きは正のまま)、向こう側に回り込む扇形 (`pivot` から
  * きつい側の端の線まで) は別の輪郭にする。
@@ -102,7 +102,7 @@ export class ContourBuilder {
     this.current = p;
   }
 
-  /** 線分か曲線を足す。始点が今の点から離れていれば、線分でつないでから足す。 */
+  /** 線分か曲線を追加する。始点が今の点から離れていれば、線分でつないでから追加する。 */
   segment(seg: Segment): void {
     if (!this.near(seg.from, this.current)) this.lineTo(seg.from);
     const from = this.current;
@@ -201,7 +201,7 @@ export interface StrokeStyle {
   cap: StrokeCap;
   join: StrokeJoin;
   /**
-   * 向こう側の扇形を `pivot` の方へ縮める距離 (端の線の所で)。扇形の端の線は、隣の部分の端の線や外側の角・端と
+   * 向こう側の扇形を `pivot` の方へ縮める距離 (端の線の箇所で)。扇形の端の線は、隣の部分の端の線や外側の角・端と
    * 同じ点で接する (向きがそろう) ので、そのままだとブーリアン演算が辺の両側を決められない。許容値の 1/8 ほど
    */
   lobeInset: number;
@@ -234,7 +234,7 @@ function outerSide(ta: Point, tb: Point): Side {
 }
 
 /**
- * 角の外側の形を、外側の端の線の終わり (v + h·n(ta)) から始まり (v + h·n(tb)) で終わる道として足す。
+ * 角の外側の形を、外側の端の線の終わり (v + h·n(ta)) から始まり (v + h·n(tb)) で終わる経路として追加する。
  */
 function joinPath(
   b: ContourBuilder,
@@ -266,7 +266,7 @@ function joinPath(
 }
 
 /**
- * 端の形を、`tangent` (外向き) の左の点から右の点への道として足す。終わりの端は進む向き、始めの端は
+ * 端の形を、`tangent` (外向き) の左の点から右の点への経路として追加する。終わりの端は進む向き、始めの端は
  * 進む向きの逆を `tangent` に渡す。
  */
 function capPath(b: ContourBuilder, p: Point, tangent: Point, style: StrokeStyle): void {
@@ -367,7 +367,7 @@ function openRun(
 }
 
 /**
- * 片側の端の線を、角をはさんでつなぐ (進む向き)。`closedLoop` なら最後と先頭の間の角も足す。
+ * 片側の端の線を、角をはさんでつなぐ (進む向き)。`closedLoop` なら最後と先頭の間の角も追加する。
  * きつい側は端の線の代わりに `pivot` を通る (端の線の始点 → pivot → 終点)。
  */
 function sidePath(
@@ -413,7 +413,7 @@ function withStart(seg: Segment, p: Point): Segment {
 /**
  * 部分 a の終わりから部分 b の始まりへ、片側の端の線をつなぐ。外側は角の形。内側と曲線の中の境目は、離れて
  * いれば中心の点を通る。近ければ (`thinGap` 以内)、端の線が重なっている (後ろへ戻る) ときは 2 本の端の線を
- * 交わる所で切り (前の端の線の終点を動かし、次の端の線の始点を返す)、重なっていなければ線分でつなぐ。
+ * 交わる箇所で切り (前の端の線の終点を動かし、次の端の線の始点を返す)、重なっていなければ線分でつなぐ。
  */
 function connect(
   b: ContourBuilder,
@@ -427,7 +427,7 @@ function connect(
   const from = side === "left" ? a.left.to : a.right.to;
   const to = side === "left" ? next.left.from : next.right.from;
   if (a.cuspSweep !== undefined) {
-    // ほぼ尖った所を除いた境目: 外側は向きの回った角度の丸い扇 (曲線が実際に回った向き)。内側は中心を通る
+    // ほぼ尖った箇所を除いた境目: 外側は向きの回った角度の丸い扇 (曲線が実際に回った向き)。内側は中心を通る
     if ((a.cuspSweep > 0 ? "left" : "right") === side) {
       joinPath(b, v, a.t1, next.t0, side, style, true, a.cuspSweep);
       b.lineTo(to);
@@ -454,7 +454,7 @@ function connect(
     b.lineTo(to);
     return null;
   }
-  // 重なっている: 2 本の端の線 (端の向きの直線で近似) の交わる所で切る
+  // 重なっている: 2 本の端の線 (端の向きの直線で近似) の交わる箇所で切る
   const den = cross(a.t1, next.t0);
   let cut: Point = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   if (Math.abs(den) > 1e-12) {
@@ -542,7 +542,7 @@ function farContour(piece: OffsetPiece, style: StrokeStyle, eps: number): Segmen
           c2: shrink(far.c2),
           to: shrink(far.to),
         };
-  // 要: 扇形の真ん中の向き (始点と終点の法線の和) と逆へ、中心線の側に戻した点。扇形の 2 辺は pivot の
+  // 要: 扇形の中央の向き (始点と終点の法線の和) と逆へ、中心線の側に戻した点。扇形の 2 辺は pivot の
   // そばを通るので、pivot のまわりに穴を残さない (辺の外へ step ほどはみ出すが、許容値の 1/8 以内)
   const mid = { x: n0.x + n1.x, y: n0.y + n1.y };
   const len = Math.hypot(mid.x, mid.y);

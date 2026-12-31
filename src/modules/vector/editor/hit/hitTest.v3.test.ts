@@ -63,9 +63,9 @@ describe("回転したノードの当たり (§4.11.8)", () => {
     );
     // c はページの x 220..240、y 60..80 (90° 回した frame の中)
     expect(hit(doc, 230, 70)).toEqual(["f", "c"]);
-    // frame の箱 (回した後) の中の何もない場所
+    // frame のボックス (回した後) の中の何もない場所
     expect(hit(doc, 200, 200)).toEqual(["f"]);
-    // 回す前の frame の箱 (100..300, 100..200) だが、回した後の箱の外
+    // 回す前の frame のボックス (100..300, 100..200) だが、回した後のボックスの外
     expect(hit(doc, 290, 110)).toBeNull();
   });
 
@@ -160,7 +160,7 @@ describe("ブーリアンの当たり", () => {
     ["s"],
   );
 
-  it("スコープの外では結果の形で当たり、道の末尾に点の下の子を足す", () => {
+  it("スコープの外では結果の形で当たり、経路の末尾に点の下の子を追加する", () => {
     expect(hit(doc, 10, 10)).toEqual(["s", "a"]);
     // 型抜きの穴は当たらない
     expect(hit(doc, 50, 50)).toBeNull();
@@ -168,11 +168,11 @@ describe("ブーリアンの当たり", () => {
     expect(pickTarget(doc, hit(doc, 10, 10), null, { deep: true }).id).toBe("a");
   });
 
-  it("スコープの中では子を個別に (輪郭の上と内側で) 当てる", () => {
+  it("スコープの中では子を個別に (輪郭の上と内側で) 適用する", () => {
     expect(hit(doc, 50, 50, "s")).toEqual(["s", "b"]);
     expect(pickTarget(doc, hit(doc, 50, 50, "s"), "s").id).toBe("b");
     expect(pickTarget(doc, hit(doc, 10, 10, "s"), "s").id).toBe("a");
-    // 子の輪郭の余裕は片側 2 (第 1 段階の太さ 0 の線と同じ)。b の上の辺 (y 25) から 2 の所は b
+    // 子の輪郭の余裕は片側 2 (第 1 段階の太さ 0 の線と同じ)。b の上の辺 (y 25) から 2 の箇所は b
     expect(hit(doc, 50, 23, "s")).toEqual(["s", "b"]);
     expect(hit(doc, 50, 22.5, "s")).toEqual(["s", "a"]);
   });

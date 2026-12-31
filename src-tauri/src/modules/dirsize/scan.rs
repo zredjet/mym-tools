@@ -33,7 +33,7 @@ const MAX_UNREADABLE_PATHS: usize = 100;
 const MAX_UNREADABLE_NODES: usize = 1_000;
 /// 進捗を送る最短間隔 (hash と同じ)
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
-/// 1 つのフォルダに大量のファイルがある時も、この件数ごとに進捗を送れるか確かめる
+/// 1 つのフォルダに大量のファイルがある時も、この件数ごとに進捗を送れるか確認する
 const PROGRESS_CHECK_ENTRIES: u64 = 1024;
 const NO_PARENT: u32 = u32::MAX;
 
@@ -334,7 +334,7 @@ pub(super) fn scan_inner(
     )?;
     propagate_totals(&mut walk.dirs);
 
-    // R-10: 結果を返す直前にも確かめる
+    // R-10: 結果を返す直前にも確認する
     ensure_not_cancelled(token, operation_id)?;
     let nodes = select_nodes(&walk.dirs, &walk.top.files, limits.top_k.max(1));
     let root_record = &walk.dirs[0];
@@ -483,7 +483,7 @@ fn display_path(path: &Path, root: &Path, display_root: &str) -> String {
     }
 }
 
-/// 子の合計を親へ足す。深さ優先で見つけた順に並べたので、親は必ず子より前にある。
+/// 子の合計を親へ追加する。深さ優先で見つけた順に並べたので、親は必ず子より前にある。
 fn propagate_totals(dirs: &mut [DirRecord]) {
     for index in (1..dirs.len()).rev() {
         let child = &dirs[index];
@@ -534,7 +534,7 @@ fn select_nodes(dirs: &[DirRecord], files: &[FileRecord], top_k: usize) -> Vec<D
         }
     }
 
-    // 読めないフォルダは中身が 0 扱いで上位に入らないため、祖先ごと残す
+    // 読めないフォルダは内容が 0 扱いで上位に入らないため、祖先ごと残す
     for index in dirs
         .iter()
         .enumerate()
@@ -1048,7 +1048,7 @@ mod tests {
         fs::create_dir(&locked).unwrap();
         write_file(&locked.join("secret.bin"), 4 * KIB);
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
-        // root で動いていると読めてしまうので確かめられない
+        // root で動いていると読めてしまうので確認できない
         let readable = fs::read_dir(&locked).is_ok();
         let result = scan(
             dir.path(),

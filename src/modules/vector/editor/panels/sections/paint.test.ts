@@ -59,7 +59,7 @@ describe("convertPaint", () => {
 });
 
 describe("停止点", () => {
-  it("いちばん広い隙間の中央に足す", () => {
+  it("いちばん広い隙間の中央に追加する", () => {
     const added = addGradientStop([...stops, { offset: 0.2, color: "#FF0000", opacity: 1 }]);
     expect(added?.map((s) => s.offset)).toEqual([0, 0.2, 0.6, 1]);
     expect(added?.[2]?.color).toBe("#FF0000");
@@ -75,7 +75,7 @@ describe("停止点", () => {
     expect(offsets[1]).toBeGreaterThanOrEqual(0.33333);
     expect(offsets[1]).toBeLessThanOrEqual(0.33334);
   });
-  it("上限では足せず、下限では消せない", () => {
+  it("上限では追加できず、下限では消せない", () => {
     const full = Array.from({ length: CANVAS_LIMITS.maxGradientStops }, (_, i) => ({
       offset: i / 20,
       color: "#000000",
@@ -106,7 +106,7 @@ describe("線形の向き", () => {
     expect(linearAngle(down)).toBe(90);
     expect(linearAngle(withLinearAngle(linear, -90)!)).toBe(270);
   });
-  it("範囲を超える向きは当てない", () => {
+  it("範囲を超える向きは適用しない", () => {
     const far: LinearGradientPaint = { ...linear, from: { x: 99, y: 0 }, to: { x: 100, y: 0 } };
     expect(withLinearAngle(far, 0)).not.toBeNull();
     expect(

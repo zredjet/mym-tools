@@ -225,7 +225,7 @@ export function createSvg(assetId: string, init: Init<SvgNode> = {}): SvgNode {
 }
 
 /**
- * パス。箱を形にぴったり合わせる (§4.12): 点を曲線の範囲 (`pathBounds`、ハンドルの先は含めない) の左上が
+ * パス。ボックスを形にぴったり合わせる (§4.12): 点を曲線の範囲 (`pathBounds`、ハンドルの先は含めない) の左上が
  * (0, 0) になるよう動かし、動かした分を `x` / `y` に足す。`width` / `height` は範囲の大きさ。
  * `init.x` / `init.y` は点の座標系の原点の位置 (省くと 0) なので、渡した点はその分だけずらした位置に来る。
  * 既定はペンと同じ (塗りなし、線は `createStroke()`、名前は「パス」)。多角形・星は塗りと線を上書きする。
@@ -262,7 +262,7 @@ export function createPath(subpaths: readonly Subpath[], init: Init<PathNode> = 
 
 /**
  * ブーリアン。子は 1 個以上 (rect / ellipse / path / boolean) なので、子の ID を必ず受け取る。
- * 名前は演算の名前 (§4.15.4)。塗り・線・影は、作る操作が最背面の子のものを写して上書きする。
+ * 名前は演算の名前 (§4.15.4)。塗り・線・影は、作る操作が最背面の子のものをコピーして上書きする。
  */
 export function createBoolean(
   op: BooleanOp,

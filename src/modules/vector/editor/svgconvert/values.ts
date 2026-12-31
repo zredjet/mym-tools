@@ -220,7 +220,7 @@ function alphaChannel(value: string | undefined): number | null {
   return n === null ? null : clamp01(n);
 }
 
-/** `rgb(1, 2, 3)` / `rgb(1 2 3 / 50%)` の中身を成分に分ける。 */
+/** `rgb(1, 2, 3)` / `rgb(1 2 3 / 50%)` の内容を成分に分ける。 */
 function functionArgs(body: string): { values: string[]; alpha: string | undefined } | null {
   if (body.includes(",")) {
     const parts = body.split(",").map((part) => part.trim());

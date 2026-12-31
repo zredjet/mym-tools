@@ -27,7 +27,7 @@ describe("creationParent", () => {
     expect(creationParent(doc, "p1", null, { x: 350, y: 200 })).toEqual(page);
   });
 
-  it("切り抜く frame の外にはみ出した入れ子の frame は、見えている所だけ", () => {
+  it("切り抜く frame の外にはみ出した入れ子の frame は、見えている部分だけ", () => {
     // f2 を f の右端からはみ出させる (f は 100〜500)
     const doc = updateNode(sampleDocument(), "f2", { x: 350 });
     expect(creationParent(doc, "p1", null, { x: 480, y: 200 })).toEqual(node("f2"));
@@ -85,7 +85,7 @@ describe("scopeForParent / parentCoordinateFrame", () => {
 });
 
 describe("切り抜かない frame の外へはみ出した group のスコープ", () => {
-  it("はみ出した所もスコープの中 (切り抜かない frame の矩形では弾かない)", () => {
+  it("はみ出した部分もスコープの中 (切り抜かない frame の矩形では弾かない)", () => {
     const doc = overflowGroupDocument();
     expect(creationParent(doc, "page1", "g", { x: 175, y: 20 })).toEqual(node("g"));
     expect(containingParent(doc, "page1", "g", { x: 170, y: 15, width: 10, height: 10 })).toEqual(
@@ -93,7 +93,7 @@ describe("切り抜かない frame の外へはみ出した group のスコー�
     );
   });
 
-  it("切り抜く frame なら、見えない所はスコープの外", () => {
+  it("切り抜く frame なら、見えない部分はスコープの外", () => {
     const doc = overflowGroupDocument(true);
     expect(creationParent(doc, "page1", "g", { x: 175, y: 20 })).toEqual({
       kind: "page",

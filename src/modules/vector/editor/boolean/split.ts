@@ -14,7 +14,7 @@
  * 1. 各入力の輪郭を、閉じた線分の並びにする (開いた輪郭は閉じる。長さ 0 の線分は除く)
  * 2. 輪郭の継ぎ目 (前の線分の t = 1 と次の線分の t = 0) を同じ頂点にする
  * 3. 範囲が重なる線分の組 (x で並べて掃く) の交点と重なり、3 次ベジェ 1 本の自己交差を求め、
- *    両方の線分に分ける点 (event) を足して同じ頂点にする。輪郭で隣り合う 2 本は、継ぎ目を通る直線で
+ *    両方の線分に分ける点 (event) を追加して同じ頂点にする。輪郭で隣り合う 2 本は、継ぎ目を通る直線で
  *    分けられるなら継ぎ目でしか会わないので調べない (アイコンでは組の大半がこれ)。そのほかの組は、
  *    曲線を細かく分けた覆い (`buildCover`) で交わらないと分かれば調べない
  * 4. 線分ごとに分ける点を t の順に並べ、間の曲線が短すぎる (`merge` 以下) 点どうしを 1 つにまとめる
@@ -216,7 +216,7 @@ class Events {
     else this.parent[ra] = rb;
   }
 
-  /** 2 本の線分の同じ点を、同じ頂点として足す。 */
+  /** 2 本の線分の同じ点を、同じ頂点として追加する。 */
   link(a: number, ta: number, b: number, tb: number, point: Point): void {
     const ea = this.add(a, ta, point, false);
     const eb = this.add(b, tb, point, false);
@@ -406,7 +406,7 @@ function adjacency(
   return forward ? "forward" : backward ? "backward" : "none";
 }
 
-/** 組の交点を足す。探し尽くせなかったら false。 */
+/** 組の交点を追加する。探し尽くせなかったら false。 */
 function intersectPair(
   segments: readonly InputSegment[],
   contours: readonly InputContour[],

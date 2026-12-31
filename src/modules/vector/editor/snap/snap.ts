@@ -161,7 +161,7 @@ export interface SnapOptions {
 
 /**
  * 移動の吸着。`rect` は動かした後の外接矩形 (吸着の前)。`axes` で吸着する軸を選ぶ
- * (Shift で水平に固定しているときは縦に吸着しない)。返すのは足す量。
+ * (Shift で水平に固定しているときは縦に吸着しない)。返すのは追加する量。
  */
 export function snapMove(
   rect: Rect,
@@ -175,7 +175,7 @@ export function snapMove(
   return { dx: dx ?? 0, dy: dy ?? 0 };
 }
 
-/** 1 つの値 (リサイズで動かす辺、線の端点) の吸着。返すのは足す量 (なければ 0)。 */
+/** 1 つの値 (リサイズで動かす辺、線の端点) の吸着。返すのは追加する量 (なければ 0)。 */
 export function snapValue(value: number, lines: readonly SnapLine[], options: SnapOptions): number {
   return snapAxis([{ value, grid: true }], lines, options.threshold, options.gridSize) ?? 0;
 }

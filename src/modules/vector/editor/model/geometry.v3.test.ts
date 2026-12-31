@@ -77,7 +77,7 @@ describe("行列による座標 (§4.11)", () => {
   const doc = rotated();
 
   it("回転した frame の子の座標系", () => {
-    // frame の座標系の点 (10, 10) は、中心 (100, 50) からのずれ (-90, -40) を 90° 回して (40, -90)、中心 (200, 150) に足す
+    // frame の座標系の点 (10, 10) は、中心 (100, 50) からのずれ (-90, -40) を 90° 回して (40, -90)、中心 (200, 150) に追加する
     close(localToPage(doc, { kind: "node", id: "rf" }, { x: 10, y: 10 }), { x: 240, y: 60 });
     close(pageToLocal(doc, { kind: "node", id: "rf" }, { x: 240, y: 60 }), { x: 10, y: 10 });
     // group は座標系を作らないので、group の子も frame の座標系
@@ -96,7 +96,7 @@ describe("行列による座標 (§4.11)", () => {
     expect(pageRotation(turned as CanvasDocument, "c")).toBe(-150);
   });
 
-  it("ノードの行列と回転した箱の 4 隅", () => {
+  it("ノードの行列と回転したボックスの 4 隅", () => {
     const m = nodePageMatrix(doc, "c");
     close(applyToPoint(m, { x: 0, y: 0 }), { x: 240, y: 60 });
     const corners = getNodeCorners(doc, "c")!;
@@ -116,7 +116,7 @@ describe("行列による座標 (§4.11)", () => {
 describe("外接矩形 (§4.11.1)", () => {
   const doc = rotated();
 
-  it("回転した箱は 4 隅を囲む (1000×10 を 90° 回すと縦長)", () => {
+  it("回転したボックスは 4 隅を囲む (1000×10 を 90° 回すと縦長)", () => {
     closeRect(getPageBounds(doc, "long"), { x: 495, y: -495, width: 10, height: 1000 });
     closeRect(getLocalBounds(doc, "long"), { x: 495, y: -495, width: 10, height: 1000 });
   });
@@ -125,13 +125,13 @@ describe("外接矩形 (§4.11.1)", () => {
     closeRect(getPageBounds(doc, "c"), { x: 220, y: 60, width: 20, height: 20 });
     // 親の座標系 (frame の座標系) では回転していない
     expect(getLocalBounds(doc, "c")).toEqual({ x: 10, y: 10, width: 20, height: 20 });
-    // frame は回転した自分の箱 (子は含めない)
+    // frame は回転した自分のボックス (子は含めない)
     closeRect(getPageBounds(doc, "rf"), { x: 150, y: 50, width: 100, height: 200 });
     // group の子の線
     closeRect(getPageBounds(doc, "g"), { x: 250, y: 50, width: 0, height: 10 });
   });
 
-  it("45° 回した箱は 4 隅を囲み、45° 回したパスの円は大きくならない", () => {
+  it("45° 回したボックスは 4 隅を囲み、45° 回したパスの円は大きくならない", () => {
     const circle = ellipseSubpaths(100, 100);
     const d = docOf(
       [
@@ -197,7 +197,7 @@ describe("外接矩形 (§4.11.1)", () => {
     expect(getPageBounds(empty, "i")).toEqual({ x: 0, y: 0, width: 60, height: 10 });
   });
 
-  it("回転した frame の中のブーリアンは、結果の形を写してから囲む", () => {
+  it("回転した frame の中のブーリアンは、結果の形を変換してから囲む", () => {
     const d = docOf(
       [
         createFrame({

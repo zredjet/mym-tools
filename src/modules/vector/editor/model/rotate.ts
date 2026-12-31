@@ -3,15 +3,15 @@
  * 変わらなければ引数の文書をそのまま返す。
  *
  * E・G が使うもの (角度は度、時計回りが正。点はページ座標):
- * - `rotationCenter(doc, ids)`: 回転の中心。1 個の箱を持つノードなら箱の中心、それ以外は選択の外接矩形の中心
- * - `rotateNodes(doc, ids, angle, center)`: 選択を `center` のまわりに `angle` 回す。箱を持つノードは中心を回して
+ * - `rotationCenter(doc, ids)`: 回転の中心。1 個のボックスを持つノードならボックスの中心、それ以外は選択の外接矩形の中心
+ * - `rotateNodes(doc, ids, angle, center)`: 選択を `center` のまわりに `angle` 回す。ボックスを持つノードは中心を回して
  *   `rotation` に足し、線は端点を回す。group とブーリアンは子に同じことをする。frame は frame だけを回す
  *   (子の値は変えない)。`rotation` は (-180, 180] にそろえて小数第 2 位で丸める。`x` `y` `width` `height` は
- *   丸めない。ドラッグの間は、開始時の文書に毎回当て直す
+ *   丸めない。ドラッグの間は、開始時の文書に毎回適用し直す
  * - `snapRotationDelta(delta, step?)`: 回した量を `step` (既定 15°) の倍数にする (複数選択の Shift)
  * - `snapRotationTo(current, delta, step?)`: 結果の角度が `step` の倍数になるよう、回す量を直す (1 個の Shift)
- * - `setNodesRotation(doc, ids, angle)`: 箱を持つノードを、それぞれ自分の中心のまわりに `angle` へそろえる
- *   (パネルの回転の欄。箱を持たないノードは変えない)
+ * - `setNodesRotation(doc, ids, angle)`: ボックスを持つノードを、それぞれ自分の中心のまわりに `angle` へそろえる
+ *   (パネルの回転の欄。ボックスを持たないノードは変えない)
  * - `roundRotation(angle)`: (-180, 180] にそろえて小数第 2 位で丸める
  * - `canFlip(doc, ids)`: 反転できるか (テキスト・画像・埋め込み SVG・frame を子孫にも含まない、空でない選択)
  * - `flipNodes(doc, ids, axis)`: 選択の外接矩形の中心を通るページの縦 (`"horizontal"`、左右反転) か横
@@ -50,7 +50,7 @@ export function roundRotation(angle: number): number {
   return n === 0 ? 0 : n;
 }
 
-/** 回転の中心 (ページ座標)。1 個の箱を持つノードなら箱の中心、それ以外は選択の外接矩形の中心。 */
+/** 回転の中心 (ページ座標)。1 個のボックスを持つノードならボックスの中心、それ以外は選択の外接矩形の中心。 */
 export function rotationCenter(doc: CanvasDocument, ids: readonly NodeId[]): Point | null {
   const tops = topLevelIds(doc, ids);
   const only = tops.length === 1 ? getNode(doc, tops[0] as NodeId) : undefined;
@@ -73,7 +73,7 @@ export function snapRotationTo(current: number, delta: number, step = ROTATION_S
   return result === 0 ? 0 : result;
 }
 
-/** 回転の値を丸める (`transformInDraft` が足した値を、操作の規則で書き直す)。 */
+/** 回転の値を丸める (`transformInDraft` が追加した値を、操作の規則で書き直す)。 */
 function roundRotationInDraft(draft: DocDraft, id: NodeId): void {
   const node = draft.get(id);
   if (!node) return;
@@ -111,8 +111,8 @@ export function rotateNodes(
 }
 
 /**
- * 箱を持つノードを、それぞれ自分の中心のまわりに `angle` (自分の `rotation` の値) へそろえる (§4.11.5 の
- * 回転の欄)。回転は箱の中心のまわりなので、`x` `y` `width` `height` は変わらない。箱を持たないノードは変えない。
+ * ボックスを持つノードを、それぞれ自分の中心のまわりに `angle` (自分の `rotation` の値) へそろえる (§4.11.5 の
+ * 回転の欄)。回転はボックスの中心のまわりなので、`x` `y` `width` `height` は変わらない。ボックスを持たないノードは変えない。
  */
 export function setNodesRotation(
   doc: CanvasDocument,
@@ -208,7 +208,7 @@ function flipInDraft(
   if (!node) return;
   const back = invert(space);
   if (!back) return;
-  // 親の座標系の反転 (ページの反転を親の座標系へ写したもの)
+  // 親の座標系の反転 (ページの反転を親の座標系へ変換したもの)
   const local = multiply(back, multiply(mirror, space));
   switch (node.type) {
     case "group":

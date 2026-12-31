@@ -61,7 +61,7 @@ export interface NotUpgradedItem {
   id: string;
   module_id: string;
   title: string;
-  /** 書き出した (= 保存されている) payload の版 */
+  /** 書き出した (= 保存されている) payload のバージョン */
   payload_schema_version: number;
   reason: string;
 }

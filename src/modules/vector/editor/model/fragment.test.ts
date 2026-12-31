@@ -17,7 +17,7 @@ const PNG: ImageAsset = {
 };
 
 describe("アセット", () => {
-  it("同じ中身なら既存のアセットを共有する", () => {
+  it("同じ内容なら既存のアセットを共有する", () => {
     const doc = deepFreeze(createEmptyDocument());
     const first = addAsset(doc, PNG);
     expect(Object.keys(first.doc.assets)).toEqual([first.assetId]);
@@ -83,7 +83,7 @@ describe("断片", () => {
     expect(doc.nodes["grp"]).toBe(target.nodes["grp"]);
   });
 
-  it("アセットは同じ中身を共有し、ID が衝突すれば付け替える", () => {
+  it("アセットは同じ内容を共有し、ID が衝突すれば付け替える", () => {
     const full = deepFreeze(fixtureDocument("full"));
     const fragment = extractFragment(full, ["image1"])!;
     const page = { kind: "page", id: "page1" } as const;
@@ -92,7 +92,7 @@ describe("断片", () => {
     expect(Object.keys(once.doc.assets).sort()).toEqual(["img1", "svgA"]);
     expect(once.doc.nodes[once.ids[0]!]).toMatchObject({ assetId: "img1" });
 
-    // 別の中身のアセットが同じ ID で入っている文書へ
+    // 別の内容のアセットが同じ ID で入っている文書へ
     let other = createEmptyDocument();
     other = { ...other, assets: { img1: { ...PNG, mime: "image/webp" } } };
     other = insertNode(other, createImage("img1", { id: "w" }), { kind: "page", id: "page1" });

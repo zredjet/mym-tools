@@ -26,7 +26,7 @@ interface AppState {
   logLevel: LogLevel;
   moduleEnabled: Partial<Record<ModuleId, boolean>>;
   collapsedModuleCategories: string[];
-  /** `modules.<id>.*` (`docs/data-model.md` §11.2)。中身は各モジュールが解釈する */
+  /** `modules.<id>.*` (`docs/data-model.md` §11.2)。内容は各モジュールが解釈する */
   moduleSettings: Record<string, Record<string, unknown>>;
   settingsDocument: SettingsDocument | null;
   settingsHydrated: boolean;

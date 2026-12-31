@@ -33,7 +33,7 @@ export interface ContextMenuRequest {
   clientX: number;
   clientY: number;
   entries: readonly MenuEntry[];
-  /** 何もない所のメニューか (読み上げの名前を変える) */
+  /** 何もない場所のメニューか (読み上げの名前を変える) */
   empty: boolean;
   /** 開くたびに増える (同じ位置で開き直しても作り直す) */
   key: number;
@@ -112,9 +112,9 @@ export function canOpenContextMenu(
 /**
  * キャンバスの右クリックで先に選ぶ (§5.8)。当たりはクリックと同じ規則 (スコープ、非表示とロック、frame の
  * ラベル、`deep` は Cmd/Ctrl) で、Shift なしのクリックと同じものを選ぶ。
- * - 選んでいるノード (選択の外接矩形の中の何もない所を含む) の上なら、選択を変えない
+ * - 選んでいるノード (選択の外接矩形の中の何もない場所を含む) の上なら、選択を変えない
  * - 選んでいないノードの上なら、それだけを選ぶ (スコープもクリックと同じく変える)
- * - 何もない所なら選択を外す
+ * - 何もない場所なら選択を外す
  */
 export function selectForContextMenu(
   store: Store,
@@ -173,7 +173,7 @@ export const MENU_MARGIN = 4;
 /**
  * メニューの左上 (`bounds` の中の座標)。押した位置の右下に開き、右にはみ出すなら押した位置の左へ、
  * 下にはみ出すなら上へ開く。どちらにも収まらなければ、端から `MENU_MARGIN` あけて収まる範囲で
- * 押した位置に近い所 (右端・下端にそろえる) へ寄せる。`bounds` より大きければ左端・上端にそろえる。
+ * 押した位置に近い位置 (右端・下端にそろえる) へ寄せる。`bounds` より大きければ左端・上端にそろえる。
  */
 export function placeMenu(point: Point, menu: Box, bounds: Box, margin = MENU_MARGIN): Point {
   const axis = (at: number, size: number, limit: number) => {

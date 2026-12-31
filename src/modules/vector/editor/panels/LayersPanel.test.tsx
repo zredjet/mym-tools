@@ -86,7 +86,7 @@ describe("LayersPanel の選択とホバー", () => {
     expect(row("r0")).toHaveAttribute("aria-selected", "false");
   });
 
-  it("何もない所を押すと選択を外す", () => {
+  it("何もない場所を押すと選択を外す", () => {
     render(<LayersPanel />);
     act(() => state().setSelection(["r0"]));
     fireEvent.click(screen.getByRole("tree"));
@@ -234,7 +234,7 @@ describe("LayersPanel のドラッグ", () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(document, "elementsFromPoint");
-    // dnd-kit はドラッグの後 50 ms、次のクリックを止める (ドラッグの直後のクリックを拾わないため)。
+    // dnd-kit はドラッグの後 50 ms、次のクリックを止める (ドラッグの直後のクリックを検出しないため)。
     // 次のテストの最初のクリックが止められないよう、それが外れるまで待つ
     await new Promise((resolve) => setTimeout(resolve, 60));
   });

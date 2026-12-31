@@ -1,13 +1,13 @@
 /**
  * キャンバス本体 (§4.3 / §4.4 / §5.5)。下から順に次の層を重ねる。
  *
- * 1. 文書の SVG (`DocumentLayer`): ページ座標の `<g>` を表示位置と倍率で画面へ写す。画面外のページ直下のノードは描かない
+ * 1. 文書の SVG (`DocumentLayer`): ページ座標の `<g>` を表示位置と倍率で画面へ変換する。画面外のページ直下のノードは描かない
  * 2. グリッド (`GridLayer`)
  * 3. 重ね描きの SVG (`OverlayLayer`): ガイド線、frame のラベル、`SelectionOverlay`、現在のツールの `Overlay`
  * 4. HTML の層: 本文の編集欄 (`TextEditOverlay`)。ここのポインター操作はツールへ渡さない
  * 5. ルーラー (`Rulers`)
  *
- * 入力は `useCanvasInput` が受け持つ。キャンバスの大きさは `setCanvasViewSize` で表示の操作に知らせる。
+ * 入力は `useCanvasInput` が受け持つ。キャンバスの大きさは `setCanvasViewSize` で表示の操作に通知する。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canvasTextMeasurer } from "../render/measureText";

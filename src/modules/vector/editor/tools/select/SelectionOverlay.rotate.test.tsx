@@ -83,7 +83,7 @@ function renderOverlay() {
 const handles = (container: HTMLElement) => [...container.querySelectorAll("[data-canvas-handle]")];
 
 describe("回転した選択枠", () => {
-  it("1 個の回転したノードは、回転した箱に沿った枠とハンドル", () => {
+  it("1 個の回転したノードは、回転したボックスに沿った枠とハンドル", () => {
     const { container } = renderOverlay();
     act(() => editorStore.getState().setSelection(["r"]));
     const box = container.querySelector("[data-canvas-selection-box]");
@@ -106,7 +106,7 @@ describe("回転した選択枠", () => {
     expect(handles(container)[0]?.getAttribute("transform")).toMatch(/^rotate\(90 /);
   });
 
-  it("複数選択は軸に平行な外接矩形 (回転したノードの枠は回した箱)", () => {
+  it("複数選択は軸に平行な外接矩形 (回転したノードの枠は回したボックス)", () => {
     const { container } = renderOverlay();
     act(() => editorStore.getState().setSelection(["r", "a"]));
     const box = container.querySelector("[data-canvas-selection-box]");
@@ -121,7 +121,7 @@ describe("回転した選択枠", () => {
     expect(handles(container).every((el) => el.getAttribute("transform") === null)).toBe(true);
   });
 
-  it("回転した frame の中の線の端点は、frame の向きで写した位置", () => {
+  it("回転した frame の中の線の端点は、frame の向きで変換した位置", () => {
     const { container } = renderOverlay();
     act(() => {
       editorStore.getState().setScope("f");

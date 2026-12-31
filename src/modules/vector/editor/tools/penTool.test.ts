@@ -187,7 +187,7 @@ describe("新しいパス", () => {
     });
   });
 
-  it("最後の点をもう一度クリックすると開いたまま終える (重なった点を足さない)", () => {
+  it("最後の点をもう一度クリックすると開いたまま終える (重なった点を追加しない)", () => {
     const t = setup();
     t.click(700, 100);
     t.click(800, 100);
@@ -240,7 +240,7 @@ describe("新しいパス", () => {
     expect(t.s()).toMatchObject({ canUndo: false, toolId: "select" });
   });
 
-  it("点を確定した後にほかの操作があれば、Backspace は点を消す変更を当てる (ほかの操作を Undo しない)", () => {
+  it("点を確定した後にほかの操作があれば、Backspace は点を消す変更を適用する (ほかの操作を Undo しない)", () => {
     const t = setup();
     t.click(700, 100);
     t.click(800, 100);
@@ -384,7 +384,7 @@ describe("新しいパス", () => {
 });
 
 describe("点の編集の中のペン", () => {
-  it("同じパスに輪郭を足し、終えたら点の編集へ戻る", () => {
+  it("同じパスに輪郭を追加し、終えたら点の編集へ戻る", () => {
     const t = setup(pathEditDocument(), "sq");
     expect(t.s()).toMatchObject({ toolId: "pen", editingPathId: "sq" });
     t.click(300, 300);
@@ -411,12 +411,12 @@ describe("点の編集の中のペン", () => {
     ]);
   });
 
-  it("開いた輪郭の始点から続けると先頭の前へ足す。描き始めの点で閉じる", () => {
+  it("開いた輪郭の始点から続けると先頭の前へ追加する。描き始めの点で閉じる", () => {
     const t = setup(pathEditDocument(), "open");
     t.click(500, 100);
     t.drag([500, 200], [480, 200]);
     const open = getNode(t.s().doc, "open") as PathNode;
-    // 先頭の前に足した点: 描く向きの out (左向きのドラッグ) は保存の in
+    // 先頭の前に追加した点: 描く向きの out (左向きのドラッグ) は保存の in
     expect(open.subpaths[0]!.points[0]).toMatchObject({
       in: { x: -20, y: 0 },
       out: { x: 20, y: 0 },
@@ -429,7 +429,7 @@ describe("点の編集の中のペン", () => {
     expect(checkSavable(t.s().doc)).toBeNull();
   });
 
-  it("続けた輪郭の Backspace は、描き始めた後に足した点だけを消す", () => {
+  it("続けた輪郭の Backspace は、描き始めた後に追加した点だけを消す", () => {
     const t = setup(pathEditDocument(), "open");
     t.click(600, 200);
     t.click(500, 200);
@@ -482,7 +482,7 @@ describe("点の編集の中のペン", () => {
     expect(two().subpaths.map((sub) => sub.points.length)).toEqual([2, 2]);
   });
 
-  it("線分をクリックすると点を足す", () => {
+  it("線分をクリックすると点を追加する", () => {
     const t = setup(pathEditDocument(), "sq");
     t.click(150, 100);
     const sq = getNode(t.s().doc, "sq") as PathNode;

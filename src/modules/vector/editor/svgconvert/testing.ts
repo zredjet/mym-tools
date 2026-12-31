@@ -24,7 +24,7 @@ export interface Converted {
   dropped: DroppedItem[];
 }
 
-/** 変換し、成功していることを確かめる。箱は既定で 100 × 100 (viewBox と同じ)。 */
+/** 変換し、成功していることを確認する。ボックスは既定で 100 × 100 (viewBox と同じ)。 */
 export function convertOk(svg: string, options: Partial<SvgConvertOptions> = {}): Converted {
   const result = convertSvg(svg, {
     width: 100,
@@ -51,7 +51,7 @@ export function droppedCounts(items: readonly DroppedItem[]): Record<string, num
   return Object.fromEntries(items.map((item) => [item.kind, item.count]));
 }
 
-/** パスの点を、親の座標系 (箱の位置を足したもの) で。 */
+/** パスの点を、親の座標系 (ボックスの位置を足したもの) で。 */
 export function absoluteSubpaths(path: PathNode): Subpath[] {
   return translateSubpaths(path.subpaths, path.x, path.y);
 }
@@ -84,7 +84,7 @@ export function expectSubpathsClose(actual: Subpath[], expected: Subpath[], eps 
   });
 }
 
-/** 箱を持つノードの 4 隅 (親の座標系)。 */
+/** ボックスを持つノードの 4 隅 (親の座標系)。 */
 export function boxCorners(node: {
   x: number;
   y: number;
@@ -101,7 +101,7 @@ export function boxCorners(node: {
   ].map((p) => applyToPoint(m, p));
 }
 
-/** 矩形 (x, y, w, h) の 4 隅を行列で写したもの。 */
+/** 矩形 (x, y, w, h) の 4 隅を行列で変換したもの。 */
 export function mappedRectCorners(m: Matrix, x: number, y: number, w: number, h: number): Point[] {
   return [
     { x, y },
@@ -124,7 +124,7 @@ export function expectSamePointSet(actual: Point[], expected: Point[], eps = 1e-
 
 /**
  * §3 のグラデーションの、親の座標系の点 p での色の位置 t (線形は射影、放射は中心からの距離 / 半径)。
- * 描画と同じく、箱 (回転の前) を 0〜1 に正規化した座標で求める。
+ * 描画と同じく、ボックス (回転の前) を 0〜1 に正規化した座標で求める。
  */
 export function paintPosition(
   paint: Paint,

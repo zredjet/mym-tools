@@ -49,7 +49,7 @@ import {
 export const LAYERS_PANEL_WIDTH = 220;
 
 /**
- * 左のレイヤーパネル (§5.2)。`view.layersPanel` が false のときは、開くボタンだけの細い帯にする。
+ * 左のレイヤーパネル (§5.2)。`view.layersPanel` が false のときは、開くボタンだけの細いバーにする。
  */
 export function LayersPanel() {
   const open = useEditorStore((s) => s.view.layersPanel);
@@ -71,7 +71,7 @@ export function LayersPanel() {
 /** 一覧全体のドラッグの ID。どの行から始めたかは押した要素から引く。 */
 const LIST_DRAG_ID = "layers";
 
-/** ドラッグ中の名札をポインターの右下に置く (ドラッグの元は一覧全体なので、そのままでは一覧の左上に出る)。 */
+/** ドラッグ中の名前ラベルをポインターの右下に置く (ドラッグの元は一覧全体なので、そのままでは一覧の左上に出る)。 */
 const besidePointer: Modifier = ({ activatorEvent, draggingNodeRect, transform }) => {
   if (!activatorEvent || !draggingNodeRect || !("clientX" in activatorEvent)) return transform;
   const start = activatorEvent as MouseEvent;
@@ -83,7 +83,7 @@ const besidePointer: Modifier = ({ activatorEvent, draggingNodeRect, transform }
 };
 
 /**
- * 行を包むドラッグの元。dnd-kit の context の変化 (ドラッグ中の移動など) ではここだけが描き直され、
+ * 行をラップするドラッグの元。dnd-kit の context の変化 (ドラッグ中の移動など) ではここだけが描き直され、
  * `children` (行の要素) は同じものなので、行は描き直されない。
  */
 function DraggableList({ children }: { children: ReactNode }) {
@@ -222,7 +222,7 @@ function LayersPanelBody() {
 
   /**
    * 行の右クリック (macOS の Ctrl+クリックを含む) で右クリックのメニューを開く (§5.8)。その行を選んでいなければ
-   * 先にその行だけを選ぶ (クリックと同じ)。行のない所なら選択を外して、何もない所のメニューにする。
+   * 先にその行だけを選ぶ (クリックと同じ)。行のない場所なら選択を外して、何もない場所のメニューにする。
    * 名前の欄では OS の標準のメニューを残す。行のドラッグの途中と、点・本文の編集中は出さない。
    */
   const onContextMenu = useCallback(

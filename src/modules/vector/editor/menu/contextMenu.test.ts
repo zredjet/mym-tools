@@ -81,7 +81,7 @@ describe("右クリックで選ぶもの (§5.8)", () => {
     expect(state().selection).toEqual(["a"]);
   });
 
-  it("選んでいるノードの上と、選択の外接矩形の中の何もない所では選択を変えない", () => {
+  it("選んでいるノードの上と、選択の外接矩形の中の何もない場所では選択を変えない", () => {
     state().setSelection(["a", "b"]);
     pick(40, 10);
     expect(state().selection).toEqual(["a", "b"]);
@@ -89,7 +89,7 @@ describe("右クリックで選ぶもの (§5.8)", () => {
     expect(state().selection).toEqual(["a", "b"]);
   });
 
-  it("何もない所なら選択を外す。ロックしたノードは当たらない", () => {
+  it("何もない場所なら選択を外す。ロックしたノードは当たらない", () => {
     state().setSelection(["a"]);
     pick(70, 10);
     expect(state().selection).toEqual([]);
@@ -150,7 +150,7 @@ const enabled = (entries: readonly MenuEntry[]) =>
   entries.flatMap((entry) => (entry.type === "item" && !entry.disabled ? [entry.label] : []));
 
 describe("メニューの項目 (§5.8)", () => {
-  it("選択があるとき: Figma にならった並びと区切り。当てられない項目は使えない表示", () => {
+  it("選択があるとき: Figma にならった並びと区切り。適用できない項目は使えない表示", () => {
     state().setSelection(["a"]);
     const entries = contextMenuEntries(editorStore, new EditorClipboard());
     expect(labels(entries)).toEqual([
@@ -210,7 +210,7 @@ describe("メニューの項目 (§5.8)", () => {
     expect(byLabel(entries, "線のアウトライン化").title).toBe(OUTLINE_FAILURE_MESSAGES.unsupported);
   });
 
-  it("貼り付け・複製・グループ化は文書を作り直さずに決める (貼り付けはクリップボードに中身があれば使える)", () => {
+  it("貼り付け・複製・グループ化は文書を作り直さずに決める (貼り付けはクリップボードに内容があれば使える)", () => {
     const clipboard = new EditorClipboard();
     state().setSelection(["c"]);
     expect(byLabel(contextMenuEntries(editorStore, clipboard), "貼り付け").disabled).toBe(true);
@@ -258,7 +258,7 @@ describe("メニューの項目 (§5.8)", () => {
     expect(byLabel(entries, "左右反転").disabled).toBe(true);
   });
 
-  it("何もない所: 貼り付けとすべて選択", () => {
+  it("何もない場所: 貼り付けとすべて選択", () => {
     const clipboard = new EditorClipboard();
     let entries = contextMenuEntries(editorStore, clipboard);
     expect(labels(entries)).toEqual(["貼り付け", "すべて選択"]);
@@ -306,7 +306,7 @@ describe("メニューの位置 (placeMenu)", () => {
     expect(placeMenu({ x: 750, y: 500 }, menu, bounds)).toEqual({ x: 550, y: 200 });
   });
 
-  it("どちらにも収まらなければ、端から 4 px あけて収まる範囲で押した位置に近い所へ寄せる", () => {
+  it("どちらにも収まらなければ、端から 4 px あけて収まる範囲で押した位置に近い位置へ寄せる", () => {
     expect(
       placeMenu({ x: 150, y: 250 }, { width: 200, height: 500 }, { width: 300, height: 520 }),
     ).toEqual({ x: 96, y: 16 });

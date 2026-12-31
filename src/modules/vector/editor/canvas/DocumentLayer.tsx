@@ -25,7 +25,7 @@ interface NodeViewProps {
 }
 
 /**
- * ノード 1 個。frame / group は子の `NodeView` を差し込み位置に置く。
+ * ノード 1 個。frame / group は子の `NodeView` を挿入位置に置く。
  * ブーリアンは子を描かず、演算の結果を購読する (子孫が変われば結果のオブジェクトが変わる。§4.15.3)。
  */
 export const NodeView = memo(function NodeView({ id, depth }: NodeViewProps) {
@@ -61,7 +61,7 @@ export const NodeView = memo(function NodeView({ id, depth }: NodeViewProps) {
   return <>{svgElToReact(shell, { slot })}</>;
 });
 
-/** 表示中のページの、画面に入るページ直下のノード。ページ座標で描く (親の `<g>` が画面へ写す)。 */
+/** 表示中のページの、画面に入るページ直下のノード。ページ座標で描く (親の `<g>` が画面へ変換する)。 */
 export function PageLayer({ size }: { size: Size }) {
   const [selectIds] = useState(createVisibleTopLevelIdsSelector);
   const ids = useEditorStore(useShallow((state: EditorStore) => selectIds(state, size)));

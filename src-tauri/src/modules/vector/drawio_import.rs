@@ -3,7 +3,7 @@
 //! draw.io の SVG は、ラベルを HTML (`<switch><foreignObject>`) で描き、ダークモード用に
 //! `light-dark()` / CSS 変数 / `<style>` を使い、末尾に外部リンク付きの注意書きを置く。
 //! これらはキャンバスの SVG ポリシーで拒否されるため、取り込み時に限って次のとおり変換し、
-//! 行った変換を `notices` として利用者に示す (黙って除去して成功扱いにはしない)。
+//! 行った変換を `notices` として利用者に示す (通知せずに除去して成功扱いにはしない)。
 //!
 //! - `<switch>` 内の HTML ラベルは、draw.io 自身が用意している代替の `<text>` に置き換える
 //!   (太字などの書式は失われる)
@@ -383,9 +383,9 @@ mod tests {
     use super::*;
     use crate::modules::vector::validation::validate_svg;
 
-    /// 同梱 draw.io の各版で、アプリの SVG 書出し (asText / embedImages / embedFonts) が出した図。
+    /// 同梱 draw.io の各バージョンで、アプリの SVG 書出し (asText / embedImages / embedFonts) が出した図。
     /// どちらも同じ 1 ページ目 (角丸の塗り・HTML ラベル 2 件・text ラベル 1 件) を書き出している。
-    /// 旧版の書出しを持つ利用者がいるため、版を上げても古い fixture は残す。
+    /// 旧バージョンの書出しを持つ利用者がいるため、バージョンを上げても古い fixture は残す。
     struct DrawioExport {
         version: &'static str,
         svg: &'static str,

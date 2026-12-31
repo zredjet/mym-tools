@@ -1,12 +1,12 @@
 //! payload v2 / v3 (キャンバスのシーン形式) の検証と検索用テキスト (ADR-0026、ADR-0028)。
 //!
-//! 仕様の正典は `docs/canvas-editor-design.md` §3.3〜3.6 (v2) と §3 (v3 の差分)、型は
+//! 正式な仕様は `docs/canvas-editor-design.md` §3.3〜3.6 (v2) と §3 (v3 の差分)、型は
 //! `src/modules/vector/editor/model/types.ts`、上限と書式は `model/limits.json`。
-//! 上限の値は Rust に書き写さず、`limits.json` を `include_str!` で読む。
+//! 上限の値は Rust に転記せず、`limits.json` を `include_str!` で読む。
 //!
-//! v2 の検証 (`validate`) は凍結し、v1 → v2 の段の結果を確かめるためだけに使う (§3.9)。
-//! v3 の検証 (`validate_v3`) は別の入口で、`VectorModule::validate_payload` (版が 3 のとき) と
-//! v2 → v3 の段の結果に使う。v3 で足した規則は、どれも `Schema::V3` のときだけ当てる。
+//! v2 の検証 (`validate`) は凍結し、v1 → v2 の段の結果を確認するためだけに使う (§3.9)。
+//! v3 の検証 (`validate_v3`) は別の入口で、`VectorModule::validate_payload` (バージョンが 3 のとき) と
+//! v2 → v3 の段の結果に使う。v3 で追加した規則は、どれも `Schema::V3` のときだけ適用する。
 
 use super::validation::{validate_image, validate_svg};
 use crate::error::AppError;
@@ -43,21 +43,21 @@ pub(crate) struct Limits {
     pub max_shadow_blur: f64,
     pub max_letter_spacing: f64,
     pub max_line_height: f64,
-    // 下の 4 つは、判定を手書きの関数が持ち、値はテストが一致を確かめるだけに読む。
+    // 下の 4 つは、判定を手書きの関数が持ち、値はテストが一致を確認するだけに読む。
     // `deny_unknown_fields` で limits.json を読むので、使わなくてもフィールドとしては要る。
-    /// PNG の 1 辺の上限。判定は既存の `validate_image` が持ち、一致はテストで確かめる。
+    /// PNG の 1 辺の上限。判定は既存の `validate_image` が持ち、一致はテストで確認する。
     #[cfg_attr(not(test), allow(dead_code))]
     pub max_image_side: u64,
-    /// PNG の総画素数の上限。`max_image_side` と同じくテストで一致を確かめる。
+    /// PNG の総画素数の上限。`max_image_side` と同じくテストで一致を確認する。
     #[cfg_attr(not(test), allow(dead_code))]
     pub max_image_pixels: u64,
-    /// 手書きの判定 (`is_id`) と同じ意味であることをテストで確かめる。
+    /// 手書きの判定 (`is_id`) と同じ意味であることをテストで確認する。
     #[cfg_attr(not(test), allow(dead_code))]
     pub id_pattern: String,
-    /// 手書きの判定 (`is_color`) と同じ意味であることをテストで確かめる。
+    /// 手書きの判定 (`is_color`) と同じ意味であることをテストで確認する。
     #[cfg_attr(not(test), allow(dead_code))]
     pub color_pattern: String,
-    // 下の 5 つは v3 で足した上限 (§3.5)。
+    // 下の 5 つは v3 で追加した上限 (§3.5)。
     pub max_subpaths: usize,
     pub max_path_points: usize,
     pub max_total_path_points: usize,
@@ -129,7 +129,7 @@ pub(crate) fn is_color(value: &str) -> bool {
 // 検索用テキスト (§3.6)
 // ---------------------------------------------------------------------------
 
-/// 拾った 1 つの文字列を、空白 (`char::is_whitespace`) で区切って空の要素を捨て、半角スペース 1 個でつなぐ。
+/// 取得した 1 つの文字列を、空白 (`char::is_whitespace`) で区切って空の要素を捨て、半角スペース 1 個でつなぐ。
 fn normalize(value: &str) -> String {
     value
         .split(char::is_whitespace)
@@ -151,7 +151,7 @@ fn child_ids(value: &Value) -> impl DoubleEndedIterator<Item = &str> {
 /// 文書から検索用テキストを求める (§3.6)。
 ///
 /// ページを配列の順に、各ページの `children` を深さ優先でたどり、frame の `name`、text の `text`、
-/// svg ノードが指すアセットの `text` を拾う。検証前の文書に対しても止まる (同じノードは 1 回だけ
+/// svg ノードが指すアセットの `text` を取得する。検証前の文書に対しても止まる (同じノードは 1 回だけ
 /// たどり、形の合わない部分は読み飛ばす) が、意味のある結果は検証を通る文書に対してだけ返す。
 pub fn search_text(payload: &Value) -> String {
     let nodes = payload.get("nodes").and_then(Value::as_object);
@@ -185,7 +185,7 @@ pub fn search_text(payload: &Value) -> String {
                     pick(node.get("name"));
                     stack.extend(child_ids(node).rev());
                 }
-                // ブーリアン (v3) は group と同じく拾わずに子へ進む (§3.5)。v2 の文書には
+                // ブーリアン (v3) は group と同じく取得せずに子へ進む (§3.5)。v2 の文書には
                 // ブーリアンが無い (検証が拒否する) ので、v2 の結果は変わらない
                 Some("group" | "boolean") => stack.extend(child_ids(node).rev()),
                 Some("text") => pick(node.get("text")),
@@ -329,7 +329,7 @@ fn clip(value: &str) -> String {
     }
 }
 
-/// どの版の規則で確かめるか。v3 の規則は v2 の規則に足すだけ (§3.8)。
+/// どのバージョンの規則で確認するか。v3 の規則は v2 の規則に追加するだけ (§3.8)。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Schema {
     V2,
@@ -357,7 +357,7 @@ struct NodeInfo<'a> {
 const COMMON: [&str; 6] = ["id", "name", "visible", "locked", "opacity", "type"];
 const BOX: [&str; 4] = ["x", "y", "width", "height"];
 
-/// ノードの種類ごとのフィールド。v3 は箱を持つノードに `rotation` を足し、path と boolean を足す (§3.8)。
+/// ノードの種類ごとのフィールド。v3 はボックスを持つノードに `rotation` を追加し、path と boolean を追加する (§3.8)。
 fn node_keys(kind: &str, schema: Schema) -> Option<Vec<&'static str>> {
     let (with_box, extra): (bool, &[&str]) = match kind {
         "frame" => (
@@ -421,7 +421,7 @@ fn validate_stroke(value: &Value, at: String, l: &Limits) -> Result<()> {
     Ok(())
 }
 
-/// v3 の線。v2 の線に端・角・破線を足す (§3.5)。
+/// v3 の線。v2 の線に端・角・破線を追加する (§3.5)。
 fn validate_stroke_v3(value: &Value, at: String, l: &Limits) -> Result<()> {
     let f = Fields::new(
         value,
@@ -467,7 +467,7 @@ fn validate_handle(f: &Fields<'_>, key: &str, l: &Limits) -> Result<()> {
     Ok(())
 }
 
-/// パスの `subpaths` を確かめ、点の数を返す (§3.5)。
+/// パスの `subpaths` を確認し、点の数を返す (§3.5)。
 fn validate_subpaths(f: &Fields<'_>, l: &Limits) -> Result<usize> {
     let subpaths = f.array("subpaths")?;
     if subpaths.is_empty() || subpaths.len() > l.max_subpaths {
@@ -719,7 +719,7 @@ fn validate_node<'a>(
     Ok(info)
 }
 
-/// アセットの形を確かめ、種類と合計に数える長さを返す。中身 (画像・SVG) の検査は後で行う。
+/// アセットの形を確認し、種類と合計に数える長さを返す。内容 (画像・SVG) の検査は後で行う。
 fn validate_asset_shape(id: &str, value: &Value, l: &Limits) -> Result<(AssetKind, usize)> {
     let at = format!("アセット「{id}」");
     let kind = match value.get("kind").and_then(Value::as_str) {
@@ -773,12 +773,12 @@ fn validate_asset_content(id: &str, value: &Value) -> Result<()> {
 }
 
 /// payload v2 を検証する (§3.3〜3.6)。凍結した v2 の規則で、v1 → v2 の段 (`upgrade_v1`) の結果と、
-/// 版が 2 のときの `VectorModule::validate_payload` に使う。
+/// バージョンが 2 のときの `VectorModule::validate_payload` に使う。
 pub fn validate(payload: &Value) -> Result<()> {
     validate_with(payload, Schema::V2)
 }
 
-/// payload v3 を検証する (§3.3〜3.6、§3.5 の v3 の行を含む)。版が 3 のときの `VectorModule::validate_payload` と、
+/// payload v3 を検証する (§3.3〜3.6、§3.5 の v3 の行を含む)。バージョンが 3 のときの `VectorModule::validate_payload` と、
 /// v2 → v3 の段 (`upgrade_v2`) の結果に使う。
 pub fn validate_v3(payload: &Value) -> Result<()> {
     validate_with(payload, Schema::V3)
@@ -887,7 +887,7 @@ fn validate_with(payload: &Value, schema: Schema) -> Result<()> {
         asset_bytes = asset_bytes.saturating_add(bytes);
     }
 
-    // 木 (§3.3): ページから深さ優先でたどり、どのノードも 1 回だけ現れることを確かめる
+    // 木 (§3.3): ページから深さ優先でたどり、どのノードも 1 回だけ現れることを確認する
     let mut seen: HashSet<&str> = HashSet::with_capacity(nodes.len());
     for children in &roots {
         let mut stack: Vec<(&str, usize)> = children.iter().rev().map(|id| (*id, 1)).collect();
@@ -1008,7 +1008,7 @@ mod tests {
         }
     }
 
-    /// 契約データの patch を当てる。op は set / remove / append、path は文字列 (キー) と整数 (添字)。
+    /// 契約データの patch を適用する。op は set / remove / append、path は文字列 (キー) と整数 (添字)。
     fn apply(target: &mut Value, patch: &Value) {
         let path = patch["path"].as_array().unwrap();
         let (last, parents) = path.split_last().unwrap();
@@ -1086,7 +1086,7 @@ mod tests {
 
     #[test]
     fn invalid_cases_fail_for_the_documented_reason() {
-        // 拒否の理由が想定どおりか (別の規則で偶然落ちていないか) を代表的なものについて確かめる。
+        // 拒否の理由が想定どおりか (別の規則で偶然落ちていないか) を代表的なものについて確認する。
         let expected = [
             ("pages-empty", "ページは"),
             ("page-id-duplicate", "重複"),
@@ -1171,7 +1171,7 @@ mod tests {
 
     #[test]
     fn image_limits_agree_with_validate_image() {
-        // PNG の上限は既存の validate_image が持つ。limits.json と同じ値であることを確かめる。
+        // PNG の上限は既存の validate_image が持つ。limits.json と同じ値であることを確認する。
         fn png(width: u64, height: u64) -> Vec<u8> {
             let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
             bytes.extend((width as u32).to_be_bytes());
@@ -1296,7 +1296,7 @@ mod tests {
             search_text(&texts(&["  x\t\n y ", "", " \u{2028} ", "z"])),
             "x y z"
         );
-        // 非表示のノードも拾う (text_node は visible: false)
+        // 非表示のノードも取得する (text_node は visible: false)
         let mut payload = texts(&["見出し", "本文"]);
         payload["text"] = json!("見出し 本文");
         validate(&payload).unwrap();
@@ -1319,7 +1319,7 @@ mod tests {
     fn text_byte_limit() {
         let max = LIMITS.text_bytes;
         let mut payload = texts(&[&"a".repeat(max)]);
-        // maxTextLength を超えるので本文の検査でも落ちるが、先に text の大きさで落ちることを確かめる
+        // maxTextLength を超えるので本文の検査でも落ちるが、先に text の大きさで落ちることを確認する
         payload["text"] = json!("a".repeat(max + 1));
         assert!(reason(&payload).contains("1MiB"));
     }

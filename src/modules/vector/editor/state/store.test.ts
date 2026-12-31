@@ -267,7 +267,7 @@ describe("ジェスチャーと履歴の境界 (レビューの指摘)", () => {
     expect(store.getState().doc.nodes["r0"]).toMatchObject({ x: HISTORY_LIMIT + 5 });
   });
 
-  it("中身が変わらないリサイズは履歴も revision も増やさない", () => {
+  it("内容が変わらないリサイズは履歴も revision も増やさない", () => {
     const store = setup();
     store
       .getState()
@@ -295,7 +295,7 @@ describe("点の編集 (§4.13.1)", () => {
       ],
     },
   ];
-  /** sampleDocument にパス pa を足し、点の編集を始めた store */
+  /** sampleDocument にパス pa を追加し、点の編集を始めた store */
   const editing = () => {
     const store = setup();
     store
@@ -374,13 +374,13 @@ describe("点の編集 (§4.13.1)", () => {
   it("Undo / Redo はパスが残っていれば続け (選択はそのパス)、消えたら終える", () => {
     const store = editing();
     const s = () => store.getState();
-    // パスを足した後に別の操作を 1 つ
+    // パスを追加した後に別の操作を 1 つ
     s().apply((doc) => updateNode(doc, "pa", { x: 5 }));
     s().undo();
     expect(s()).toMatchObject({ editingPathId: "pa", toolId: "pathEdit", selection: ["pa"] });
     s().redo();
     expect(s()).toMatchObject({ editingPathId: "pa", toolId: "pathEdit", selection: ["pa"] });
-    // パスを足す前まで戻すと終える
+    // パスを追加する前まで戻すと終える
     s().undo();
     s().undo();
     expect(s()).toMatchObject({ editingPathId: null, toolId: "select" });

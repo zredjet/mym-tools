@@ -1,4 +1,4 @@
-// Mermaid の版を上げる時に、実ブラウザで描画を確かめる図の見本 (browser-smoke.mjs が使う)。
+// Mermaid のバージョンを上げる時に、実ブラウザで描画を確認する図の見本 (browser-smoke.mjs が使う)。
 // labels は、描画後の SVG の文字に残っていなければならない語。HTML ラベルは無効なので、
 // ラベルは <text> で描かれ、sanitizeRenderedSvg を通っても消えないはず。
 

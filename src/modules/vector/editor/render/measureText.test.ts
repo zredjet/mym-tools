@@ -121,7 +121,7 @@ describe("createCanvasTextMeasurer: 経路の選び方", () => {
     expect(measurer.measure("テキスト", font)).toBe(40);
     expect(measurer.measure("Ελληνικά", font)).toBe(80);
     expect(measurer.pathInfo.svgMatchesDrawing).toBe(false);
-    // SVG は、カーニングを含むかを確かめる 1 回だけ
+    // SVG は、カーニングを含むかを確認する 1 回だけ
     expect(svg.mock.calls.map(([text]) => text)).toEqual([KERNING_PROBE]);
   });
 
@@ -162,7 +162,7 @@ describe("createCanvasTextMeasurer: 経路の選び方", () => {
         expect(viaSvg).toContain(cjk);
         expect(viaSvg).not.toContain(latin);
       }
-      // 別のフォントは別に確かめる (Times New Roman などのカーニングの確かめとは別)
+      // 別のフォントは別に確認する (Times New Roman などのカーニングの確認とは別)
       measurer.measure(latin, { ...font, family: "Other" });
     }
   });
@@ -183,7 +183,7 @@ describe("createCanvasTextMeasurer: 経路の選び方", () => {
     expect(svg).not.toHaveBeenCalled();
   });
 
-  it("SVG で測れなかったときは、エンジンの判定と canvas と描画が合うかの判定を覚えず、次に確かめ直す", () => {
+  it("SVG で測れなかったときは、エンジンの判定と canvas と描画が合うかの判定を覚えず、次に再確認する", () => {
     const { ctx } = fakeContext();
     let available = false;
     const svg = vi.fn((text: string) =>
@@ -193,7 +193,7 @@ describe("createCanvasTextMeasurer: 経路の選び方", () => {
     expect(measurer.measure("テキスト", font)).toBe(40);
     expect(measurer.pathInfo.svgMatchesDrawing).toBeNull();
     available = true;
-    // 次の計測で確かめ直す: Chromium 型で、和文は canvas と描画が合わないので SVG で測る
+    // 次の計測で再確認する: Chromium 型で、和文は canvas と描画が合わないので SVG で測る
     expect(measurer.measure("テキスト!", font)).toBe(49);
     expect(measurer.pathInfo.svgMatchesDrawing).toBe(true);
   });
@@ -209,7 +209,7 @@ describe("createCanvasTextMeasurer: 経路の選び方", () => {
     expect(none.measure("a👍🏽", font)).toBeCloseTo(19.2);
   });
 
-  it("描画と同じ font で測り、結果を覚える", () => {
+  it("描画と同じ font で計測し、結果を覚える", () => {
     const { ctx, fonts } = fakeContext();
     const measurer = createCanvasTextMeasurer({
       getContext: () => ctx,
@@ -266,7 +266,7 @@ describe("createCanvasTextMeasurer: 覚える量とアセント・ディセン�
     // 最後に測った長い文字列だけは使い回す (行分割は同じ行を編集欄の幅と描画の幅で続けて測る)
     expect(measurer.measure(long, font)).toBe(kernedWidth(long));
     expect(measured()).toBe(1);
-    // 間に別の長い文字列を測ったり、フォントが違ったりすれば測り直す
+    // 間に別の長い文字列を測ったり、フォントが違ったりすれば再計測する
     measurer.measure("c".repeat(MAX_CACHED_TEXT_LENGTH + 1), font);
     measurer.measure(long, font);
     expect(measured()).toBe(2);
@@ -279,7 +279,7 @@ describe("createCanvasTextMeasurer: 覚える量とアセント・ディセン�
     expect(measurer.cachedLength).toBeGreaterThan(0);
   });
 
-  it("アセントとディセントは編集欄と同じ HTML の行の箱から求め、だめなら canvas の fontBoundingBox", () => {
+  it("アセントとディセントは編集欄と同じ HTML の行のボックスから求め、だめなら canvas の fontBoundingBox", () => {
     const withBoundingBox = () =>
       fakeContext(kernedWidth, { fontBoundingBoxAscent: 14, fontBoundingBoxDescent: 3 }).ctx;
     const fromDom = createCanvasTextMeasurer({
@@ -358,7 +358,7 @@ describe("createCanvasTextMeasurer: 覚える量とアセント・ディセン�
     expect(lineBreakOptionsOf({ measure: () => 1 })).toEqual({});
   });
 
-  it("jsdom では canvas と SVG を使わずに測り、計測用の要素を置かない", () => {
+  it("jsdom では canvas と SVG を使わずに計測し、計測用の要素を置かない", () => {
     expect(canvasTextMeasurer.measure("abc", font)).toBeCloseTo(28.8);
     expect(canvasTextMeasurer.measure("👍", font)).toBeCloseTo(9.6);
     expect(fontMetricsOf(canvasTextMeasurer, font)).toBeNull();
@@ -383,7 +383,7 @@ describe("usesComplexTextPath", () => {
 });
 
 describe("createSvgTextMeasure (DOM のコード)", () => {
-  it("見えない SVG の text を html の直下に置き、空白を保つ設定と描画と同じフォントで測り、測り終えたら空にする", () => {
+  it("見えない SVG の text を html の直下に置き、空白を保つ設定と描画と同じフォントで計測し、測り終えたら空にする", () => {
     const seen: string[] = [];
     Object.defineProperty(SVGElement.prototype, "getComputedTextLength", {
       configurable: true,
@@ -428,7 +428,7 @@ describe("createSvgTextMeasure (DOM のコード)", () => {
 });
 
 describe("createDomFontMetrics (DOM のコード)", () => {
-  it("内容の箱とベースラインの印から求め、物差しで割って UI スケール (zoom) に関係なくする", () => {
+  it("内容のボックスとベースラインのマーカーから求め、物差しで割って UI スケール (zoom) に関係なくする", () => {
     // zoom 1.25 の画面: 長さがすべて 1.25 倍で返る
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
@@ -471,7 +471,7 @@ describe("createLineBreakProbe (DOM のコード)", () => {
     delete (Range.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect;
   });
 
-  /** 単位ごとの組みの確かめの span の幅。keep-all の span だけ `kept`、ふつうの span は `split`。 */
+  /** 単位ごとの組みの確認の span の幅。keep-all の span だけ `kept`、ふつうの span は `split`。 */
   function stubSpanWidths(split: number, kept: number) {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
@@ -481,7 +481,7 @@ describe("createLineBreakProbe (DOM のコード)", () => {
     });
   }
 
-  /** 確かめの文字列ごとの、1 行目の最後の文字の位置 */
+  /** 確認の文字列ごとの、1 行目の最後の文字の位置 */
   function firstLineEnds(ends: Record<keyof typeof LINE_BREAK_PROBES, number>) {
     const byText = new Map<string, number>(
       Object.entries(ends).map(([key, end]) => [
@@ -550,7 +550,7 @@ describe("createLineBreakProbe (DOM のコード)", () => {
     expect(fonts).toHaveLength(3);
   });
 
-  it("途中で例外が出たら確かめる要素を外し、既定の規則を返して覚えず、次に確かめ直す", () => {
+  it("途中で例外が出たら確認する要素を外し、既定の規則を返して覚えず、次に再確認する", () => {
     let fail = true;
     stubRangeTops((_text, offset) => {
       if (fail) throw new Error("layout");
@@ -643,7 +643,7 @@ describe("createLineEndTrimProbe (DOM のコード)", () => {
     return calls;
   }
 
-  it("少しだけ狭い幅に置いて、1 行目に残った約物について行の縮んだ幅の割合を返す。前の文字と合わせて確かめる", () => {
+  it("少しだけ狭い幅に置いて、1 行目に残った約物について行の縮んだ幅の割合を返す。前の文字と合わせて確認する", () => {
     const calls = stubChromium();
     const probe = createLineEndTrimProbe(() => document);
     expect(probe("あ", "\u300d", font)).toBe(0.5);
@@ -655,7 +655,7 @@ describe("createLineEndTrimProbe (DOM のコード)", () => {
     expect(box?.getAttribute("lang")).toBe("ja");
     expect(box?.style.whiteSpace).toBe("pre-wrap");
     expect(box?.textContent).toBe("");
-    // 前の文字が文字や数字なら 1 つの代表で確かめ、結果を覚える
+    // 前の文字が文字や数字なら 1 つの代表で確認し、結果を覚える
     const count = calls.length;
     expect(probe("漢", "\u300d", font)).toBe(0.5);
     expect(probe("A", "\u300d", font)).toBe(0.5);
@@ -665,7 +665,7 @@ describe("createLineEndTrimProbe (DOM のコード)", () => {
     expect(box?.style.letterSpacing).toBe("1px");
   });
 
-  it("途中で例外が出たら 0 を返し、覚えずに次に確かめ直す。本文は空にする", () => {
+  it("途中で例外が出たら 0 を返し、覚えずに次に再確認する。本文は空にする", () => {
     stubChromium();
     let fail = true;
     const original = Range.prototype.getBoundingClientRect;

@@ -2,9 +2,9 @@
 //!
 //! 高レベル StorageService API を介して全 stateful モジュール × 全プロジェクトの
 //! items を集め、`ExportData` を構築する。Eager-on-Read は読込み時に発火するため、
-//! 出力上の `payload_schema_version` は各モジュールの現行版に揃う (`data-model.md`
-//! §12.2)。アップグレードに失敗した item だけは、古い payload と版のまま書き出し、
-//! `ExportBuild::not_upgraded` で知らせる (`data-model.md` §7.6 / ADR-0027)。書き戻しに
+//! 出力上の `payload_schema_version` は各モジュールの現行バージョンに揃う (`data-model.md`
+//! §12.2)。アップグレードに失敗した item だけは、古い payload とバージョンのまま書き出し、
+//! `ExportBuild::not_upgraded` で通知する (`data-model.md` §7.6 / ADR-0027)。書き戻しに
 //! 失敗した item は、Eager-on-Read が返した変換後の payload を書き出す。
 
 use std::collections::BTreeMap;
@@ -86,19 +86,19 @@ fn build_for_projects(
                 let count = page.len() as u32;
                 let current_version = m.current_payload_version();
                 for it in page {
-                    // 旧版 payload だけ Eager-on-Read を踏ませて最新化してから JSON 化する
-                    // (`data-model.md` §12.2)。現行版は一覧で読んだ行と同じ内容なので、
+                    // 旧バージョン payload だけ Eager-on-Read を踏ませて最新化してから JSON 化する
+                    // (`data-model.md` §12.2)。現行バージョンは一覧で読んだ行と同じ内容なので、
                     // payload (Vector は最大 20 MiB) を 2 度読まない
                     let item = if it.payload_schema_version == current_version {
                         it
                     } else {
                         match storage.get_item_eager(m.id(), &it.id, m.as_ref()) {
                             Ok(upgraded) => upgraded,
-                            // アップグレードできない item は、古い payload と版のまま書き出す
+                            // アップグレードできない item は、古い payload とバージョンのまま書き出す
                             // (`data-model.md` §7.6)。エクスポート全体を止めたり、アプリで
                             // 開けなかった item をエクスポートから落としたりしない。行は
                             // Eager-on-Read が書き換えていないので、一覧で読んだ内容のまま。
-                            // 取り込む側では失敗になるので、完了の表示で知らせる (ADR-0027)
+                            // 取り込む側では失敗になるので、完了の表示で通知する (ADR-0027)
                             Err(AppError::PayloadUpgradeFailed { reason, .. }) => {
                                 not_upgraded.push(NotUpgradedItem {
                                     id: it.id.clone(),
@@ -364,7 +364,7 @@ mod tests {
     }
 
     /// `data-model.md` §7.6: アップグレードに失敗した item は、エクスポート全体を止めず、
-    /// 古い payload と版のまま書き出す。行も書き換えない。
+    /// 古い payload とバージョンのまま書き出す。行も書き換えない。
     #[test]
     fn items_that_fail_to_upgrade_are_exported_unchanged() -> Result<(), AppError> {
         let storage: Arc<dyn StorageService> =
@@ -388,7 +388,7 @@ mod tests {
             build_export_data(&storage, &modules, "0.1.0")?,
             build_project_export_data(&storage, &modules, "0.1.0", &p.id)?,
         ] {
-            // 変換できなかった item を知らせる (ADR-0027)
+            // 変換できなかった item を通知する (ADR-0027)
             assert_eq!(build.not_upgraded.len(), 1);
             let reported = &build.not_upgraded[0];
             assert_eq!(reported.title, "Broken");
@@ -427,7 +427,7 @@ mod tests {
     }
 
     /// 変換の失敗でないエラー (モジュールの内部エラー、DB の読み取りの失敗など) では、
-    /// 元の版のまま書き出さずにエクスポートを止める。
+    /// 元のバージョンのまま書き出さずにエクスポートを止める。
     #[test]
     fn other_errors_while_upgrading_stop_the_export() -> Result<(), AppError> {
         struct BrokenModule;

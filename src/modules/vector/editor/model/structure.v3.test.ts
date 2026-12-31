@@ -157,7 +157,7 @@ describe("ブーリアンの木 (§4.15.1)", () => {
     expect(checkSavable(grouped)).toBeNull();
   });
 
-  it("解除は group とブーリアンの両方。不透明度・非表示・ロックを子へ写す", () => {
+  it("解除は group とブーリアンの両方。不透明度・非表示・ロックを子へコピーする", () => {
     const next = ungroupNodes(doc, ["u"]);
     expect(next.nodes.u).toBeUndefined();
     expect((next.nodes.f as { children: string[] }).children).toEqual(["a", "inner", "t"]);

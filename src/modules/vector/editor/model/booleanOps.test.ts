@@ -113,7 +113,7 @@ describe("createBooleanFromNodes", () => {
     const u = next.nodes["u"];
     expect(u?.type === "boolean" && u.children).toEqual(["i", "c"]);
     expect(checkSavable(next)).toBeNull();
-    // 中身をすべて入れても、外のブーリアンは子を 1 個持つ
+    // 内容をすべて入れても、外のブーリアンは子を 1 個持つ
     const all = createBooleanFromNodes(doc, ["a", "b", "c"], "exclude", "x");
     const outer = all.nodes["u"];
     expect(outer?.type === "boolean" && outer.children).toEqual(["x"]);

@@ -182,7 +182,7 @@ describe("winding and containment", () => {
     const open = poly(false, [0, 0], [100, 0], [100, 100]);
     expect(containsPoint([open], { x: 90, y: 10 }, "nonzero")).toBe(true);
     expect(containsPoint([open], { x: 10, y: 90 }, "nonzero")).toBe(false);
-    // 閉じた線分の並びを受ける版は閉じない
+    // 閉じた線分の並びを受ける関数は閉じない
     const segs = subpathToSegments(open);
     expect(windingNumberOfSegments(segs, { x: 90, y: 10 })).toBe(1);
   });

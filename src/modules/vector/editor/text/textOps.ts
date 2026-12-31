@@ -36,7 +36,7 @@ export const FONT_WEIGHTS: readonly { value: number; label: string }[] = [
   { value: 900, label: "900 極太" },
 ];
 
-/** `ids` のうちテキストのものに書式を当て、大きさを求め直す。変わらなければ引数の文書を返す。 */
+/** `ids` のうちテキストのものに書式を適用し、大きさを求め直す。変わらなければ引数の文書を返す。 */
 export function applyTextStyle(
   doc: CanvasDocument,
   ids: readonly NodeId[],

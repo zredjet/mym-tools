@@ -97,7 +97,7 @@ describe("CsvViewPage", () => {
     );
     expect(screen.getByText(/区切り: タブ/)).toBeInTheDocument();
 
-    // userEvent.setup() が navigator.clipboard を差し替えるので、その後で見張る
+    // userEvent.setup() が navigator.clipboard を差し替えるので、その後で監視する
     const writeSpy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     await user.click(screen.getByRole("button", { name: "コピー" }));
     expect(writeSpy).toHaveBeenCalledWith("| 列1 | 列2 |\n| --- | --- |\n| a | b |\n| 1 | 2 |\n");

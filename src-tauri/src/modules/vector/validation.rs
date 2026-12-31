@@ -154,7 +154,7 @@ pub fn is_xml_char(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..)
 }
 
-/// SVG の文字を確かめる (ブラウザの `svg-policy.js` の `checkCharacters` と同じ規則)。
+/// SVG の文字を確認する (ブラウザの `svg-policy.js` の `checkCharacters` と同じ規則)。
 ///
 /// - XML 1.0 の Char にない文字 (制御文字、U+FFFE / U+FFFF) を、そのまま書いたものも文字参照
 ///   (`&#x1;` など) も拒否する。ブラウザの DOMParser は XML として読めないため

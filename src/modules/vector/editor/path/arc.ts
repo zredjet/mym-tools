@@ -67,7 +67,7 @@ export function arcToCubics(
   const count = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2) - 1e-9));
   const step = delta / count;
   const k = (4 / 3) * Math.tan(step / 4);
-  // 単位円の点を楕円へ写す
+  // 単位円の点を楕円へ変換する
   const map = (ux: number, uy: number): Point => ({
     x: cx + cos * rx * ux - sin * ry * uy,
     y: cy + sin * rx * ux + cos * ry * uy,

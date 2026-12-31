@@ -18,7 +18,7 @@ export interface ColorFieldProps {
   value: string | Mixed;
   /** 確定の対象のノード。入力を始めた時点のものを使う (§5.3) */
   targets: readonly NodeId[];
-  /** 色を当てる変更。対象には、入力を始めた時点の対象のうち残っているものが渡る */
+  /** 色を適用する変更。対象には、入力を始めた時点の対象のうち残っているものが渡る */
   toRecipe(hex: string, targets: readonly NodeId[]): DocRecipe;
   disabled?: boolean;
   className?: string;
@@ -52,7 +52,7 @@ interface PickSession {
  *
  * - 文字入力は数値の欄と同じ規則 (Enter かフォーカスが外れたときに、入力を始めた時点の対象へ確定。
  *   Esc で取消。打っていなければ確定しない。読めない入力は元に戻す)
- * - 色の選択は、動かしている間をジェスチャーとして文書に当て、最後に動かしてから
+ * - 色の選択は、動かしている間をジェスチャーとして文書に適用し、最後に動かしてから
  *   `COLOR_PICK_SETTLE_MS` 何もなければ履歴 1 件として確定する。WebKit は色を選ぶたびに
  *   `change` を出すので、`change` では確定しない。フォーカスが外れたときと欄が外れるときは
  *   すぐに確定する。途中でほかの操作がジェスチャーを終えたら、次の色から新しいジェスチャーにする

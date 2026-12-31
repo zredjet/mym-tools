@@ -1,5 +1,5 @@
 /**
- * 画像と SVG の取込 (§4.8) を store に当てる。
+ * 画像と SVG の取込 (§4.8) を store に適用する。
  *
  * - `importFromPicker`: 登録された関数 (`reader.ts`) でファイル選択を開き、選んだファイルを置く。
  *   ツールバーの「画像」のボタンと画像ツールが呼ぶ。位置を省けば表示範囲の中央で、そのときは
@@ -7,7 +7,7 @@
  * - `importFile`: 読んだファイルを指定した位置に置く (OS からのドロップ用。画面 (`VectorWorkspacePage`) が呼ぶ)
  *
  * 置いたノードを選び、選択ツールへ戻る。文書の変更は `apply` 1 回 (履歴 1 件)。
- * 取り込めなければ文書を変えず、理由を `status.ts` の知らせに出す。
+ * 取り込めなければ文書を変えず、理由を `status.ts` の通知に出す。
  *
  * ファイル選択と読み込みは非同期なので、その間に文書が変わることがある。置く計算は置く時点の文書から
  * 行い (Undo の後なら Undo の後の文書に置く)、古い文書を書き戻さない。別の作品が開かれた (`load`) なら置かない。
@@ -39,7 +39,7 @@ export interface ImportOptions {
 }
 
 /**
- * 別の作品が開かれた (`load`) かを見張る。`onReplaced` は入れ替わったときに 1 回だけ呼ぶ。
+ * 別の作品が開かれた (`load`) かを監視する。`onReplaced` は入れ替わったときに 1 回だけ呼ぶ。
  *
  * `apply` / `commitGesture` (変更あり) / `undo` / `redo` は revision を増やし、`updateGesture` は
  * ジェスチャーの中で文書を変え、`cancelGesture` と変更なしの `commitGesture` はジェスチャーの開始時点の
@@ -49,7 +49,7 @@ export interface ImportOptions {
  * - ジェスチャーが閉じたとき、revision が増えずに、ジェスチャーの外で最後に見た文書と違う文書になった
  *   (未変更の作品で色の選択や本文の編集の途中に `load` された場合)
  *
- * 見張り始めた時点でジェスチャーが開いていた場合は、開始時点の文書が分からない。revision が 1 以上なら
+ * 監視し始めた時点でジェスチャーが開いていた場合は、開始時点の文書が分からない。revision が 1 以上なら
  * `load` は「revision が減った」で分かるが、revision 0 (未変更の作品) のままジェスチャーの途中に
  * `load` された場合は見逃す。
  */
@@ -59,7 +59,7 @@ export function watchDocumentReplaced(
 ): { replaced(): boolean; stop(): void } {
   let replaced = false;
   const initial = store.getState();
-  /** ジェスチャーの外で最後に見た文書 (見張り始めにジェスチャーが開いていれば null) */
+  /** ジェスチャーの外で最後に見た文書 (監視し始めにジェスチャーが開いていれば null) */
   let stable: CanvasDocument | null = initial.gestureActive ? null : initial.doc;
   const mark = () => {
     replaced = true;
@@ -79,11 +79,11 @@ export function watchDocumentReplaced(
   return { replaced: () => replaced, stop };
 }
 
-/** 知らせを見張る見張り (別の作品が開かれたら知らせを消す)。 */
+/** 通知の監視 (別の作品が開かれたら通知を消す)。 */
 let noticeWatch: { stop(): void } | null = null;
 
 /**
- * 取込の知らせを出す (null で消す)。別の作品が開かれたら、その知らせを消す
+ * 取込の通知を出す (null で消す)。別の作品が開かれたら、その通知を消す
  * (前の作品への取込の理由を、新しい作品の画面に残さない)。
  */
 export function notifyImport(store: Store, notice: ImportNoticeState | null): void {
@@ -153,7 +153,7 @@ async function place(
     available: area ? { width: area.width, height: area.height } : null,
   });
   if (!result.ok) return error(result.reason);
-  // 計算に使った文書のときだけ当てる (同期なので通常は同じ)
+  // 計算に使った文書のときだけ適用する (同期なので通常は同じ)
   state.apply((doc) => (doc === state.doc ? result.doc : doc));
   const after = store.getState();
   if (!getNode(after.doc, result.id))
@@ -169,7 +169,7 @@ async function place(
   return true;
 }
 
-/** 取込の前後の共通の処理 (取込中の印、知らせの消去、画像ツールから選択ツールへ戻す)。 */
+/** 取込の前後の共通の処理 (取込中のフラグ、通知の消去、画像ツールから選択ツールへ戻す)。 */
 async function run(
   store: Store,
   read: () => Promise<ImportedFile | null>,
@@ -193,7 +193,7 @@ async function run(
   } finally {
     watch.stop();
     setImportBusy(false);
-    // 取込の途中に出した「取込中」の知らせは、この取込が終わったら消す (結果の知らせは残す)
+    // 取込の途中に出した「取込中」の通知は、この取込が終わったら消す (結果の通知は残す)
     if (getImportStatus().notice?.message === BUSY) notifyImport(store, null);
     // 画像ツールは 1 回で終わる (取り消したときも選択ツールへ戻る)
     if (store.getState().toolId === "image") store.getState().setTool("select");
@@ -207,7 +207,7 @@ export function canImport(): boolean {
 
 /**
  * 登録された関数でファイル選択を開き、選んだ画像・SVG を置く。置いたら true。
- * 登録がなければ何もしない。ほかの取込の途中なら、そのことを知らせて何もしない。
+ * 登録がなければ何もしない。ほかの取込の途中なら、そのことを通知して何もしない。
  * ボタンやクリックのハンドラの中で呼ぶこと (ブラウザのファイル選択は利用者の操作の中でしか開けない)。
  */
 export function importFromPicker(store: Store, options: ImportOptions = {}): Promise<boolean> {
@@ -222,7 +222,7 @@ export function importFromPicker(store: Store, options: ImportOptions = {}): Pro
 
 /**
  * 読んだファイルを置く (OS からのドロップ用)。`options.at` にドロップした位置 (ページ座標) を渡す。
- * ほかの取込の途中なら、そのことを知らせて何もしない (ドロップしたファイルを黙って捨てない)。
+ * ほかの取込の途中なら、そのことを通知して何もしない (ドロップしたファイルを通知せずに捨てない)。
  */
 export function importFile(
   store: Store,

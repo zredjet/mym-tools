@@ -18,7 +18,7 @@
  * 計算はページ座標で行う。ドラッグの途中で表示位置が変わると、キャンバスが今のポインター位置で
  * `onPointerMove` を呼ぶので、そのまま追従する。
  *
- * 回転した frame の中 (§4.11.2): 押した点と今の点を frame の座標系に直してから箱にする (frame の向きにそろう。
+ * 回転した frame の中 (§4.11.2): 押した点と今の点を frame の座標系に直してからボックスにする (frame の向きにそろう。
  * `rotation` は 0)。吸着とスマートガイドはページの向きなので、回転した座標系では使わない。
  */
 import { createEllipse, createFrame, createLine, createRect } from "../../model/create";
@@ -182,7 +182,7 @@ export function createDragTool(kind: ShapeKind): DragCreateTool {
       });
       node = boxNode(kind, id, box);
     }
-    // 範囲を超えるなら当てない (前の結果を残す)。線の長さが 0 なら、まだ何も入れない
+    // 範囲を超えるなら適用しない (前の結果を残す)。線の長さが 0 なら、まだ何も入れない
     state.updateGesture((base) =>
       node ? (insertChecked(base, node, press.parent) ?? store.getState().doc) : base,
     );

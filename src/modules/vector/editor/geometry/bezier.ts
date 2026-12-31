@@ -9,7 +9,7 @@
  * - 分割 `splitSegment`、区間の切り出し `subSegment` (t0 > t1 なら向きが逆の曲線)、反転 `reverseSegment`
  * - 最近点 `nearestPoint` (t、点、距離)、長さ `segmentLength`、長さから t `tAtLength`
  * - 折れ線化 `flattenSegment` / `flattenSegmentParams` (誤差 = 曲線と折れ線の距離の上限)
- * - 行列で写す `transformSegment` (アフィン変換はベジェの制御点に掛ければ厳密)
+ * - 行列で変換する `transformSegment` (アフィン変換はベジェの制御点に掛ければ厳密)
  *
  * 誤差と前提:
  * - すべて純関数で、引数を変えない。返す点は新しいオブジェクト。座標は有限の数であること
@@ -17,7 +17,7 @@
  *   切り出しは blossom (極形式) で直接求めるので、続けて分けても誤差が積み重ならない
  * - `segmentExtrema` の極値は 2 次方程式を解いて求め、端 (t = 0, 1) は含めない。範囲は端と極値の値の min / max
  * - `nearestPoint` は 32 等分の標本 (接線の向きが 60° より大きく変わる区間は、4 等分を 4 段まで繰り返して
- *   細かくする) で、距離の局所的な最小と、距離の微分 (B - p)·B' が負から正へ変わる区間を拾い、それぞれ
+ *   細かくする) で、距離の局所的な最小と、距離の微分 (B - p)·B' が負から正へ変わる区間を検出し、それぞれ
  *   Newton 法 (後退つき) で t を 1e-12 程度まで詰めて最も近いものを選ぶ (端点も候補)。向きがあまり変わらない
  *   標本の 1 区間に最小が 2 つある場合だけ、浅い方を見落とすことがある
  * - `segmentLength` は 8 点の Gauss–Legendre を区間を分けながら当て、相対誤差 1e-10 以内
@@ -383,7 +383,7 @@ export function nearestPoint(seg: Segment, p: Point): NearestPoint {
     if (v <= left && v <= right) {
       consider(refineNearest(seg, p, ts[i]!, ts[Math.max(0, i - 1)]!, ts[Math.min(n, i + 1)]!));
     }
-    // g が負から正へ変わる区間 (標本の間に隠れた最小も拾う)
+    // g が負から正へ変わる区間 (標本の間に隠れた最小も取得する)
     if (i < n && g[i]! < 0 && g[i + 1]! >= 0) {
       const t0 = ts[i]!;
       const t1 = ts[i + 1]!;
@@ -401,7 +401,7 @@ const NEAREST_REFINE_DEPTH = 4;
 
 /**
  * 最近点を探す標本の t (0 と 1 を含む昇順)。32 等分し、両端の接線の向きが 60° より大きく変わる区間
- * (微分が 0 の所を含む) は 4 等分を `NEAREST_REFINE_DEPTH` 段まで繰り返す。急に折り返す曲線では、
+ * (微分が 0 の箇所を含む) は 4 等分を `NEAREST_REFINE_DEPTH` 段まで繰り返す。急に折り返す曲線では、
  * 1 区間の中で点から遠ざかってまた近づくので、距離の最小が区間の中に 2 つ隠れて見落とされうるため。
  */
 function nearestSampleParams(seg: Segment): number[] {

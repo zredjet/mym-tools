@@ -2,18 +2,18 @@
  * ヒットテスト (§4.5、§4.11.8)。文書の幾何だけから求める純関数で、DOM (`elementFromPoint`) には頼らない。
  *
  * 2 段に分ける。
- * 1. `hitTestPath`: 点の下にある前面のノードを、ページ直下から当たったノードまでの道として返す
- * 2. `pickTarget`: その道とスコープ・修飾キーから、選ぶノードを決める
+ * 1. `hitTestPath`: 点の下にある前面のノードを、ページ直下から当たったノードまでの経路として返す
+ * 2. `pickTarget`: その経路とスコープ・修飾キーから、選ぶノードを決める
  *
  * ページ直下の frame の名前のラベルは `hitFrameLabel` で別に調べる (ラベルは文書より前面に描く)。
  *
- * 回転 (§4.11.8): 箱を持つノードは、点をノードの座標系へ戻してから箱で判定する。frame の子は frame の座標系の点で
+ * 回転 (§4.11.8): ボックスを持つノードは、点をノードの座標系へ戻してからボックスで判定する。frame の子は frame の座標系の点で
  * 調べる。座標系はどれも回転と平行移動だけなので、距離 (線の太さ・余裕) は変わらない。
  *
  * E・F が使うもの:
  * - `hitTestPath(doc, pageId, point, zoom, scopeId?)`: `scopeId` (今のスコープ) を渡すと、スコープかその祖先の
- *   ブーリアンの中で子を個別に当てる (子は形の輪郭の上と内側で当たる)。渡さないとブーリアンは結果の形で当たり、
- *   道の末尾に点の下の子を足す (Cmd/Ctrl のクリックで子を選べる)
+ *   ブーリアンの中で子を個別に適用する (子は形の輪郭の上と内側で当たる)。渡さないとブーリアンは結果の形で当たり、
+ *   経路の末尾に点の下の子を追加する (Cmd/Ctrl のクリックで子を選べる)
  * - `pathShapeHit(subpaths, fillRule, point, hasFill, strokeWidth, slop)`: パスの形の当たり (§4.11.8 の規則)
  */
 import { frameLabelRect } from "../canvas/frameLabels";
@@ -67,7 +67,7 @@ export function isTopLevelFrame(doc: CanvasDocument, id: NodeId): boolean {
  * - 塗りがあれば、内側と線の外側の半分
  * - 線があれば、線の太さ + 余裕の帯 (塗りの外側にも余裕が付く)
  * - 塗りも線もない図形は、太さ 0 の線として輪郭の近くだけ
- * 線のない塗りの図形には余裕を付けない (小さな図形が隣の図形の分まで当たらないように)
+ * 線のない塗りの図形には余裕を付けない (小さな図形が隣の図形の範囲まで当たらないように)
  */
 function shapeHit(d: number, hasFill: boolean, strokeWidth: number | null, slop: number): boolean {
   if (hasFill && d <= (strokeWidth ?? 0) / 2) return true;
@@ -161,8 +161,8 @@ function toSpace(m: Matrix, p: Point): Point | null {
 }
 
 /**
- * 箱を持つノードの判定に使う点と箱。回転していない座標系の回転していないノードは、ページの点と
- * ページ座標の箱 (第 1 段階と同じ計算)。そうでなければ、ノードの座標系の点と (0, 0) からの箱。
+ * ボックスを持つノードの判定に使う点とボックス。回転していない座標系の回転していないノードは、ページの点と
+ * ページ座標のボックス (第 1 段階と同じ計算)。そうでなければ、ノードの座標系の点と (0, 0) からのボックス。
  */
 function boxFrame(
   node: { x: number; y: number; width: number; height: number; rotation: number },
@@ -253,13 +253,13 @@ function leafHit(node: CanvasNode, space: Matrix, p: Point, slop: number): boole
 interface HitContext {
   doc: CanvasDocument;
   slop: number;
-  /** スコープとその祖先。この中のブーリアンは子を個別に当てる */
+  /** スコープとその祖先。この中のブーリアンは子を個別に適用する */
   scopeChain: ReadonlySet<NodeId>;
 }
 
 /**
- * ブーリアンの子のうち、点の下の最も前面のものへの道。子は形 (輪郭) の線の上と内側で当たる (§4.11.8)。
- * スコープの中の子のブーリアンは、さらにその子を個別に当てる。
+ * ブーリアンの子のうち、点の下の最も前面のものへの経路。子は形 (輪郭) の線の上と内側で当たる (§4.11.8)。
+ * スコープの中の子のブーリアンは、さらにその子を個別に適用する。
  */
 function hitBooleanChildren(
   ctx: HitContext,
@@ -296,7 +296,7 @@ function hitBooleanChildren(
 }
 
 /**
- * ノード (子を含む) が点に当たれば、そのノードから当たったノードまでの道を返す。
+ * ノード (子を含む) が点に当たれば、そのノードから当たったノードまでの経路を返す。
  * `space` はページ ← ノードの親の座標系、`p` はページ座標の点。
  * frame は子を先に調べ (子は frame の前面)、子に当たらなければ frame の矩形の中が当たる。
  * 子を切り抜く frame の外では子に当たらない。
@@ -324,7 +324,7 @@ function hitNode(
       if (child) return [node.id, ...child];
     }
     if (!booleanShapeHit(node, getBooleanEvaluation(doc, node.id), q, slop)) return null;
-    // スコープの外では結果の形で当たる。道の末尾に点の下の子を足す (Cmd/Ctrl のクリックで子を選ぶ)
+    // スコープの外では結果の形で当たる。経路の末尾に点の下の子を追加する (Cmd/Ctrl のクリックで子を選ぶ)
     const child = inside ? null : hitBooleanChildren(ctx, node, space, p, q, depth + 1);
     return child ? [node.id, ...child] : [node.id];
   }
@@ -363,13 +363,13 @@ function hitChildren(
 
 /**
  * 点 (ページ座標) の下にある最も前面のノードを、ページ直下のノードから当たったノードまでの
- * 道 (`[ページ直下, …, 当たったノード]`) で返す。何もなければ null。
+ * 経路 (`[ページ直下, …, 当たったノード]`) で返す。何もなければ null。
  *
  * - 前面から順に調べる。`visible` が false か `locked` が true のノードとその子孫は当たらない
  * - 塗りのない図形は線の上だけが当たる。線は太さに `STROKE_HIT_SLOP` 画面 px を足す
- * - frame は、子に当たらなければ矩形の中が当たる (道が frame で終わる)
+ * - frame は、子に当たらなければ矩形の中が当たる (経路が frame で終わる)
  * - パスとブーリアンは §4.11.8 の規則 (`pathShapeHit`)。ブーリアンは結果の形で当たり、`scopeId` かその祖先の
- *   ブーリアンの中では、子を個別に (輪郭の上と内側で) 当てる
+ *   ブーリアンの中では、子を個別に (輪郭の上と内側で) 適用する
  */
 export function hitTestPath(
   doc: CanvasDocument,
@@ -441,8 +441,8 @@ export interface PickResult {
 
 /**
  * 押した場所に合うスコープ。スコープとその祖先 (内側から) のうち、
- * - 道に入っているもの (押した所がその中のノードか、frame の中の何もない場所)
- * - group かブーリアンで、押した所がその外接矩形の中の何もない場所 (道がスコープの祖先だけか、何もない)
+ * - 経路に入っているもの (押した位置がその中のノードか、frame の中の何もない場所)
+ * - group かブーリアンで、押した位置がその外接矩形の中の何もない場所 (経路がスコープの祖先だけか、何もない)
  * の最も内側のもの。ページ直下の frame まで出たら、ページ直下 (null) として扱う。
  */
 function effectiveScope(
@@ -454,8 +454,8 @@ function effectiveScope(
   if (scopeId === null) return null;
   if (path?.includes(scopeId)) return scopeId;
   const chain = [scopeId, ...getAncestors(doc, scopeId).map((ancestor) => ancestor.id)];
-  // 押した所にスコープの外のノードがなければ、group の外接矩形の中はスコープの中。
-  // ページ直下の frame の何もない場所 (道が frame だけ) も何もない場所として扱う
+  // 押した位置にスコープの外のノードがなければ、group の外接矩形の中はスコープの中。
+  // ページ直下の frame の何もない場所 (経路が frame だけ) も何もない場所として扱う
   const empty =
     !path ||
     path.every((id) => chain.includes(id)) ||
@@ -472,14 +472,14 @@ function effectiveScope(
 }
 
 /**
- * `hitTestPath` の道から、クリックで選ぶノードを決める (§4.5)。
+ * `hitTestPath` の経路から、クリックで選ぶノードを決める (§4.5)。
  *
  * - ページ直下の frame の中の何もない場所は選ばない (null)。frame の子は直接選べる
  * - group・ブーリアンと入れ子の frame は、スコープの外からは全体が選ばれる (ダブルクリックで中へ)
  * - スコープの中では、スコープの子を選ぶ。スコープの中の何もない場所は null
  *   (group のスコープは外接矩形の中がスコープの中。`point` を渡す)
  * - `deep` (Cmd/Ctrl) はいちばん深いノード
- * - それ以外で、道に選択済みのノードがあれば、その最も深いものを選ぶ
+ * - それ以外で、経路に選択済みのノードがあれば、その最も深いものを選ぶ
  */
 export function pickTarget(
   doc: CanvasDocument,

@@ -9,8 +9,8 @@
  * - 字間は足し算で扱う (Safari 15 の canvas は `letterSpacing` を持たない)。CSS / SVG の
  *   `letter-spacing` と同じく、書記素クラスタごとに付け、最後の文字の後にも付く
  * - ベースラインの位置を決めるため、フォントのアセント・ディセントも返す (`fontMetrics`)。編集欄と同じ
- *   HTML の行の箱から求めるので、編集欄の文字と描画の文字の上下の位置がそろう。契約 (`TextMeasurer`) に
- *   ない追加の口 (`text/metrics.ts`) で、持たない計測では既定の比率を使う
+ *   HTML の行のボックスから求めるので、編集欄の文字と描画の文字の上下の位置がそろう。契約 (`TextMeasurer`) に
+ *   ない追加の関数 (`text/metrics.ts`) で、持たない計測では既定の比率を使う
  */
 import { forEachGrapheme, graphemeCount } from "../text/graphemes";
 import { shapingUnits, type LineBreakOptions } from "../text/lineBreak";
@@ -262,8 +262,8 @@ export function createSvgTextMeasure(
 }
 
 /**
- * フォントのアセントとディセントを、HTML の行の箱から求める (編集欄の `<textarea>` と同じ組版)。
- * インラインの要素の内容の箱 (アセント + ディセント) と、高さ 0 のインラインブロックで示したベースラインを測る。
+ * フォントのアセントとディセントを、HTML の行のボックスから求める (編集欄の `<textarea>` と同じ組版)。
+ * インラインの要素の内容のボックス (アセント + ディセント) と、高さ 0 のインラインブロックで示したベースラインを測る。
  * 要素は html の直下に置き、さらに幅 100px の物差しで割って、UI スケール (`zoom`) に関係なく CSS px で返す。
  * 測れない環境では null。
  */
@@ -322,7 +322,7 @@ export function createDomFontMetrics(
   };
 }
 
-/** かなの並び (ヒラギノなどはかなの組をカーニングする)。単位ごとに組むと、単位をまたぐ分だけ広くなる。 */
+/** かなの並び (ヒラギノなどはかなの組をカーニングする)。単位ごとに組むと、単位をまたぐ部分だけ広くなる。 */
 export const UNIT_SHAPING_PROBE = "テキストテキストテキストテキスト";
 export const UNIT_SHAPING_PROBE_FAMILIES = [
   "Hiragino Sans",
@@ -376,7 +376,7 @@ function visibleRects(range: Range): DOMRect[] {
 }
 
 /**
- * 折り返しの規則を確かめる文字列。`text` を幅 `width` (フォント `font`) に置き、`index` の文字が 1 行目に
+ * 折り返しの規則を確認する文字列。`text` を幅 `width` (フォント `font`) に置き、`index` の文字が 1 行目に
  * 残るかを見る。`index` は行頭に来ない文字にする (WebKit は、折り返した直後の文字の範囲を前の行の末尾として返す)。
  * - `/` の後: `aaaa/` が 1 行目に残れば `/` の後で折り返す (WebKit)。残らなければ単語ごと次の行へ (Chromium)
  * - `-` の後の数字: `11-` が 1 行目に残れば折り返す (Chromium)
@@ -397,10 +397,10 @@ export const LINE_BREAK_PROBES = {
 } as const;
 
 /**
- * エンジンによって違う折り返しの規則を、編集欄と同じ CSS の要素で 1 回だけ確かめる。測れない環境では既定 (空)。
+ * エンジンによって違う折り返しの規則を、編集欄と同じ CSS の要素で 1 回だけ確認する。測れない環境では既定 (空)。
  * どれも、狭い幅に置いた文字列のある文字が 1 行目に残るかで見る (`LINE_BREAK_PROBES`)。
- * 単位ごとの組み (`shapePerUnit`) は `shapesPerUnit` で見る。確かめる要素は終わったら (途中で例外が出ても)
- * 外す。例外が出たら結果を覚えず、次に呼ばれたときに確かめ直す (それまでは既定の規則)。
+ * 単位ごとの組み (`shapePerUnit`) は `shapesPerUnit` で見る。確認する要素は終わったら (途中で例外が出ても)
+ * 外す。例外が出たら結果を覚えず、次に呼ばれたときに再確認する (それまでは既定の規則)。
  */
 export function createLineBreakProbe(
   getDocument: () => Document | null = defaultMeasureDocument,
@@ -426,7 +426,7 @@ export function createLineBreakProbe(
       );
       attach(doc, current);
       const range = doc.createRange();
-      /** 確かめる文字が 1 行目に残るか。行が分かれない (レイアウトのない環境) なら null */
+      /** 確認する文字が 1 行目に残るか。行が分かれない (レイアウトのない環境) なら null */
       const staysOnFirstLine = (
         probe: (typeof LINE_BREAK_PROBES)[keyof typeof LINE_BREAK_PROBES],
       ) => {
@@ -462,7 +462,7 @@ export function createLineBreakProbe(
             };
       return result;
     } catch {
-      // 確かめられなければ、今回は既定の規則で、次に確かめ直す
+      // 確認できなければ、今回は既定の規則で、次に再確認する
       return {};
     } finally {
       box?.remove();
@@ -470,16 +470,16 @@ export function createLineBreakProbe(
   };
 }
 
-/** 前の文字が文字や数字なら、行末で詰めるかに関わらないので 1 つの代表で確かめる。 */
+/** 前の文字が文字や数字なら、行末で詰めるかに関わらないので 1 つの代表で確認する。 */
 const LETTER_OR_DIGIT = /^[\p{L}\p{N}]/u;
 
 /**
  * 行末の約物を詰める割合 (`MetricsTextMeasurer.lineEndTrim`) を、編集欄と同じ CSS の要素で、フォント・字間・
- * 末尾の 2 文字の組ごとに確かめる (Chromium の `text-spacing-trim`。詰めるかは字と、その前の文字で変わる。
+ * 末尾の 2 文字の組ごとに確認する (Chromium の `text-spacing-trim`。詰めるかは字と、その前の文字で変わる。
  * たとえば `〛` は詰めず、`」` の後の `、` は詰める)。`ああ` + 前の文字 + 約物 + `い` を、行の幅より少しだけ
  * 狭い幅に置き、約物が 1 行目に残れば、行の縮んだ幅を約物の幅で割った値を返す。残ったかは幅のある矩形で
  * 見る (`visibleRects`)。縮んだ幅が字の送りの半分を超えるものは採らない。測れない環境では 0。
- * 確かめた要素の本文は終わったら空にする。例外が出たら結果を覚えず、次に確かめ直す。
+ * 確認した要素の本文は終わったら空にする。例外が出たら結果を覚えず、次に再確認する。
  */
 export function createLineEndTrimProbe(
   getDocument: () => Document | null = defaultMeasureDocument,
@@ -607,7 +607,7 @@ class WidthCache {
 }
 
 /**
- * SVG のレイアウトの幅 (`getComputedTextLength`) がカーニングを含むかを確かめる文字列とフォント。
+ * SVG のレイアウトの幅 (`getComputedTextLength`) がカーニングを含むかを確認する文字列とフォント。
  * カーニングするフォントが 1 つ見つかればよい (macOS と Windows のどちらかに必ずある)。
  */
 export const KERNING_PROBE = "AVAVAVAV WAWAWA ToToTo YoYoYo";
@@ -621,7 +621,7 @@ export const KERNING_PROBE_FAMILIES = [
 ] as const;
 
 /**
- * canvas と描画の幅が合うかを確かめる文字列。文字の種類ごとに複数持ち、どれか 1 つでも合わなければ、
+ * canvas と描画の幅が合うかを確認する文字列。文字の種類ごとに複数持ち、どれか 1 つでも合わなければ、
  * そのフォントのその種類の文字を含む文字列は SVG で測る (代わりのフォントの選び方が canvas と描画で違う、など)。
  */
 export const AGREEMENT_PROBES: Readonly<Record<typeof LATIN | typeof CJK, readonly string[]>> = {
@@ -650,7 +650,7 @@ export interface CanvasMeasurerOptions {
 
 /** 計測の経路を選ぶ規則 (テストと検証のために公開する)。 */
 export interface MeasurePathInfo {
-  /** SVG のレイアウトの幅が描画と同じ (カーニングを含む) か。null はまだ確かめていない */
+  /** SVG のレイアウトの幅が描画と同じ (カーニングを含む) か。null はまだ確認していない */
   svgMatchesDrawing: boolean | null;
 }
 
@@ -661,7 +661,7 @@ export interface MeasurePathInfo {
  * つなぎ、描画は `text-rendering="geometricPrecision"` で表示の倍率に関係なく組ませる (どちらも実測で必要)。
  *
  * エンジンの違いは名前で決めず、SVG のレイアウトの幅 (`getComputedTextLength`) がカーニングを含むかを最初に
- * 1 回だけ確かめて決める (`KERNING_PROBE`。カーニングした幅としない幅の、どちらに近いか)。
+ * 1 回だけ確認して決める (`KERNING_PROBE`。カーニングした幅としない幅の、どちらに近いか)。
  *
  * - 含む (Chromium): canvas は絵文字の幅と、代わりのフォントの選び方が描画と違うことがあるので、絵文字と
  *   そのほかの文字 (`EMOJI` / `OTHER`) を含む文字列と、そのフォントで canvas と SVG の幅が `AGREEMENT_PROBES`
@@ -689,7 +689,7 @@ export function createCanvasTextMeasurer(
   const detectLineEndTrim = options.detectLineEndTrim ?? createLineEndTrimProbe();
   const widths = new WidthCache();
   const metrics = new Map<string, FontMetrics | null>();
-  /** フォントごとに、確かめた文字の種類と、canvas と描画が合わない種類 (ビットの和) */
+  /** フォントごとに、確認した文字の種類と、canvas と描画が合わない種類 (ビットの和) */
   const agreement = new Map<string, { checked: number; disagreeing: number }>();
   let svgMatchesDrawing: boolean | null = null;
   // 行分割は 1 つのノードで同じ FontSpec を何度も渡すので、font の文字列を組み立て直さない
@@ -736,8 +736,8 @@ export function createCanvasTextMeasurer(
   };
 
   /**
-   * SVG のレイアウトの幅が描画と同じか (カーニングを含むか)。最初に 1 回だけ確かめる。canvas か SVG で
-   * 測れなかったときは覚えず (今回は含まないとみなす)、次に確かめ直す。
+   * SVG のレイアウトの幅が描画と同じか (カーニングを含むか)。最初に 1 回だけ確認する。canvas か SVG で
+   * 測れなかったときは覚えず (今回は含まないとみなす)、次に再確認する。
    */
   const svgIsDrawing = (): boolean => {
     if (svgMatchesDrawing !== null) return svgMatchesDrawing;
@@ -771,7 +771,7 @@ export function createCanvasTextMeasurer(
     const plain = font.letterSpacing === 0 ? font : { ...font, letterSpacing: 0 };
     for (const cls of [LATIN, CJK] as const) {
       if ((classes & cls) === 0 || (entry.checked & cls) !== 0) continue;
-      // 測れなかったら覚えず (今回は合うとみなす)、次に確かめ直す
+      // 測れなかったら覚えず (今回は合うとみなす)、次に再確認する
       let measured = true;
       for (const probe of AGREEMENT_PROBES[cls]) {
         const viaSvg = measureWithSvg(probe, plain);
@@ -831,7 +831,7 @@ export function createCanvasTextMeasurer(
 
   /**
    * 最後に測った長い文字列 (`WidthCache` が覚えない長さ)。行分割は同じ行を編集欄の幅 (`editorWidth`) と
-   * 描画の幅で続けて測るので、2 回目は測り直さない
+   * 描画の幅で続けて測るので、2 回目は再計測しない
    */
   let lastLong: { key: string; text: string; width: number } | null = null;
   const measure = (text: string, font: FontSpec): number => {
@@ -876,7 +876,7 @@ export function createCanvasTextMeasurer(
     fontMetrics(font: FontSpec): FontMetrics | null {
       const fontString = fontStringOf(font);
       if (metrics.has(fontString)) return metrics.get(fontString) ?? null;
-      // 編集欄と同じ HTML の行の箱から求める。測れなければ canvas の fontBoundingBox
+      // 編集欄と同じ HTML の行のボックスから求める。測れなければ canvas の fontBoundingBox
       let result = measureFontMetrics(font);
       const ctx = result ? null : getContext();
       if (ctx) {

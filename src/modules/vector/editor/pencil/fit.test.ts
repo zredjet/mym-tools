@@ -279,7 +279,7 @@ describe("角", () => {
       expect(isSmoothJoin(curves[i - 1]!, curves[i]!)).toBe(true);
   });
 
-  it("点の間の中点でも誤差を確かめる (間隔の広い点の間で曲線が離れない)", () => {
+  it("点の間の中点でも誤差を確認する (間隔の広い点の間で曲線が離れない)", () => {
     // 間隔 30 で取った円: 点の上だけ合わせると、点の間で円から離れうる
     const pts = circle(16, 100);
     const curves = fitCurve(pts, 1);

@@ -9,7 +9,7 @@
  *   描かない (`DocumentLayer`)。入力欄の文字をそのまま見せる
  * - 表示位置や倍率、ノードの位置・大きさが変わったら追従する
  * - 回転したテキストと回転した frame の中のテキストは、入力欄も同じ角度 (ページ上の角度 φ) で回し、
- *   回転した箱の左上の角に合わせる (§4.11.7。CSS の `transform` に `rotate` を足す)。回転していなければ第 1 段階と同じ
+ *   回転したボックスの左上の角に合わせる (§4.11.7。CSS の `transform` に `rotate` を追加する)。回転していなければ第 1 段階と同じ
  * - 終了は Esc と、入力欄からフォーカスが外れたとき。日本語入力の変換中の Enter と Esc は変換の操作として扱う。
  *   ウィンドウのフォーカスが外れただけ (アプリの切替) なら終えない。Chromium は入力欄に focusout も送るので
  *   `document.hasFocus()` で見分ける。WebKit (Safari 15〜17.5 相当) は blur だけで focusout を送らないので、
@@ -51,7 +51,7 @@ const COMPOSITION_GRACE_MS = 50;
 
 /**
  * 入力欄の置き方。`rotation` が null なら回転していない (`origin` は親の座標系の原点のページ座標。第 1 段階と同じ)。
- * 回転していれば `origin` は回転した箱の左上の角 (ページ座標)、`rotation` はページ上の角度 (度)。
+ * 回転していれば `origin` は回転したボックスの左上の角 (ページ座標)、`rotation` はページ上の角度 (度)。
  */
 interface Placement {
   originX: number;
@@ -69,8 +69,8 @@ function placementOf(doc: CanvasDocument, id: NodeId): Placement {
 }
 
 /**
- * 回転したテキストの入力欄の見た目。`editorStyle` を回転した箱の左上の角に置いて求め、入力欄の左上からその角
- * までのずれ (余白と揃えのずらし) を同じ角度で回して置き直し、`transform` に `rotate` を足す
+ * 回転したテキストの入力欄の見た目。`editorStyle` を回転したボックスの左上の角に置いて求め、入力欄の左上からその角
+ * までのずれ (余白と揃えのずらし) を同じ角度で回して置き直し、`transform` に `rotate` を追加する
  * (`transform-origin` は入力欄の左上のまま)。
  */
 function rotatedEditorStyle(
@@ -99,7 +99,7 @@ function rotatedEditorStyle(
   };
 }
 
-/** 入力欄の中身を `text` に戻す。カーソルは入力が始まった位置のあたりに置く。 */
+/** 入力欄の内容を `text` に戻す。カーソルは入力が始まった位置のあたりに置く。 */
 function revertValue(element: HTMLTextAreaElement, text: string): void {
   const removed = element.value.length - text.length;
   const caret = Math.max(0, Math.min(text.length, element.selectionStart - Math.max(0, removed)));

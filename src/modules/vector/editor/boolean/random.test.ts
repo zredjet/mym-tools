@@ -1,5 +1,5 @@
 /**
- * ブーリアン演算を乱数の形で確かめる。結果の面と期待の面を格子の点で比べる (`testing.ts` の `compareOnGrid`)。
+ * ブーリアン演算を乱数の形で確認する。結果の面と期待の面を格子の点で比べる (`testing.ts` の `compareOnGrid`)。
  * 種は決まっているので、同じ形で毎回同じ結果になる。
  */
 import { describe, expect, it } from "vitest";

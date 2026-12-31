@@ -22,7 +22,7 @@ function isControl(cp: number): boolean {
 
 /** 直前の文字にくっつく文字か (結合文字、ZWJ、修飾、タグ)。 */
 function isExtend(cp: number, ch: string): boolean {
-  if (cp < 0x300) return false; // ASCII とラテン 1 は結合しない (速い道)
+  if (cp < 0x300) return false; // ASCII とラテン 1 は結合しない (高速な経路)
   if (cp === 0x200d || cp === 0xff9e || cp === 0xff9f) return true;
   if (cp >= 0x1f3fb && cp <= 0x1f3ff) return true;
   if (cp >= 0xe0020 && cp <= 0xe007f) return true;

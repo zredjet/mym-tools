@@ -1,4 +1,4 @@
-//! M-Prompt の変数差し込みテンプレート機能 (`module-contract.md` §12.1 /
+//! M-Prompt の変数の埋め込みテンプレート機能 (`module-contract.md` §12.1 /
 //! `data-model.md` §10.1 / `requirements.md` §M-Prompt)。
 //!
 //! - `extract_variables(body)`: 本文から `{{name}}` プレースホルダを抽出 (重複なし、出現順)
@@ -26,7 +26,7 @@ use std::collections::HashMap;
 /// 本文から変数プレースホルダ `{{name}}` を抽出する (重複なし、出現順を保持)。
 ///
 /// 不正な形式 (`{{}` で閉じない / `{{}}` 空 / 不正文字含む) は **無視** する
-/// (例外を投げず、有効な変数だけ拾う)。
+/// (例外を投げず、有効な変数だけ取得する)。
 pub fn extract_variables(body: &str) -> Vec<String> {
     let mut vars: Vec<String> = Vec::new();
     let mut rest = body;

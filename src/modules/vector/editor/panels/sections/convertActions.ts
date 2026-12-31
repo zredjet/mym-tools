@@ -6,7 +6,7 @@
  * - I: 線のアウトライン化 (`outline/convertAction.ts` の `OUTLINE_CONVERT_ACTIONS`)
  * - J: 編集できる形に変換 (`svgconvert/convertAction.ts` の `SVG_CONVERT_ACTIONS`)
  *
- * 操作の型と約束は `convertSupport.ts`。並びは節に出す順。
+ * 操作の型と規約は `convertSupport.ts`。並びは節に出す順。
  */
 import {
   Spline,
@@ -96,13 +96,13 @@ function flattenAvailability({ doc, selection }: ConvertContext): ConvertAvailab
     : { enabled: false, reason: FLATTEN_FAILURE_MESSAGES.differentParents };
 }
 
-/** パスに変換する (Cmd/Ctrl+E)。当てられなければ理由を出す。 */
+/** パスに変換する (Cmd/Ctrl+E)。適用できなければ理由を出す。 */
 export function flattenSelection(store: ConvertStore): void {
   const state = store.getState();
   if (state.editingPathId !== null || state.selection.length === 0) return;
   const outcome = flattenNodes(state.doc, state.selection, createId(state.doc.nodes));
   if (!outcome.ok) {
-    // 対象にならない選択 (テキストなど) とパス 1 個では黙って何もしない (ボタンも出ていない)
+    // 対象にならない選択 (テキストなど) とパス 1 個ではエラーを出さずに何もしない (ボタンも出ていない)
     if (outcome.reason !== "unsupported" && outcome.reason !== "alreadyPath")
       refuseConvert(FLATTEN_FAILURE_MESSAGES[outcome.reason]);
     return;

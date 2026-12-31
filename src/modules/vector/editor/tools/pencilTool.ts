@@ -198,7 +198,7 @@ function onPointerUp(event: CanvasPointerEvent, ctx: ToolContext): void {
   const { press, id } = current;
   addPoint(press, event.page);
   const store = ctx.store;
-  // ジェスチャーの元の文書は押したときの文書 (なぞり始めるときに同じことを確かめてある)
+  // ジェスチャーの元の文書は押したときの文書 (なぞり始めるときに同じことを確認してある)
   const subpath = pencilResult(press.doc, press.points, press.zoom);
   const next = subpath && insertPath(press.doc, id, subpath, press.parent);
   ownsGesture = false;

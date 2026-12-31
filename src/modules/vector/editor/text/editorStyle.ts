@@ -12,7 +12,7 @@ import { canvasTextMeasurer } from "../render/measureText";
 import { ceilSize, editorLineWidth, layoutText, lineHeightOf } from "./layout";
 import { letterSpacingDropsKerningOf } from "./metrics";
 
-/** 入力欄の周りの余白 (画面 px)。行末のカーソルが欄の外に出て中身がスクロールしないようにする。 */
+/** 入力欄の周りの余白 (画面 px)。行末のカーソルが欄の外に出て内容がスクロールしないようにする。 */
 const CARET_PAD = 2;
 
 /** 編集欄の文字の色。塗りがなければ (描画では見えない) 薄い前景色で見せる。グラデーションは先頭の色。 */

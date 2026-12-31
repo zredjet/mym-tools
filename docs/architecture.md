@@ -119,7 +119,7 @@
 | `core_search` | プロジェクト内 / 横断検索 |
 | `core_export_json` | エクスポート (全体 or プロジェクト単位) |
 | `prompt_list` | プロンプト一覧取得 |
-| `prompt_render_template` | 変数差し込み後の完成プロンプト生成 |
+| `prompt_render_template` | 変数の埋め込み後の完成プロンプト生成 |
 | `linkmemo_open` | OS 既定アプリで URL / path を開く |
 | `hash_compute_text` | テキストハッシュ計算 |
 | `hash_compute_file` | ファイルハッシュ計算 (Tokio に逃がす) |
@@ -138,7 +138,7 @@
 | `StorageService` | SQLite 接続、トランザクション、items テーブルへの統一 CRUD |
 | `SearchService` | items テーブルに対する全文検索 (プロジェクト内 / 横断) |
 | `ExportImportService` | アプリ全体 / プロジェクト単位のエクスポート / インポート |
-| `ModuleRegistry` | 起動時にモジュールバックエンドを束ねて Tauri に登録 |
+| `ModuleRegistry` | 起動時にモジュールバックエンドをまとめて Tauri に登録 |
 
 **コアが知らないこと**
 - 各モジュールが扱うデータの**意味**(プロンプトとリンクの違いを知らない)
@@ -289,7 +289,7 @@ items テーブル (共通カラム + JSON ペイロード)
 
 D-01 により Hash もプロジェクト配下に置かれる。Phase 1 では Hash モジュールは items テーブルに**何も保存しない** (D-06 で確定)。プロジェクトは UI 上の所属(サイドバーの位置)としてのみ扱う。
 
-ステートレスモジュール用の取り扱いとして、ModuleBackend に `is_stateless: bool` のような印を入れて、エクスポート/インポート対象から除外できるようにする。
+ステートレスモジュール用の取り扱いとして、ModuleBackend に `is_stateless: bool` のようなフラグを入れて、エクスポート/インポート対象から除外できるようにする。
 
 ### 6.6 性能スケーリングの見通し
 
@@ -299,15 +299,15 @@ D-01 により Hash もプロジェクト配下に置かれる。Phase 1 では 
 |------|------------|------|
 | 全項目数 | 数十万件 | SQLite + FTS5 はミリ秒級。共通カラムインデックスで O(log n) |
 | プロジェクト数 | 数千〜数万 | `project_id` インデックス前提 |
-| 1プロジェクト内項目数 | 1万〜10万 | DB 側ではなく **UI のリスト描画が先に頭打ち**。仮想スクロール導入で延命 |
+| 1プロジェクト内項目数 | 1万〜10万 | DB 側ではなく **UI のリスト描画が先に限界に達する**。仮想スクロール導入で延命 |
 | 1項目の本文長 | 〜1MB | TEXT 上限は実質無制限。FTS5 トークナイズが体感の限界要因 |
 
-**設計が苦しくなる境界 (将来的な逃げ道を持っておく事項)**:
+**設計が苦しくなる境界 (将来的な回避策を持っておく事項)**:
 1. モジュール固有フィールドへの**式インデックスを大量に必要とする**ようになった場合
 2. **巨大バイナリ (画像 / PDF / 音声等) を抱えたい**場合 — payload 直格納は不可、別テーブル or ファイルシステム参照に逃がす
 3. モジュール間で**複雑な JOIN** を要求するワークフローが具体化した場合
 
-該当が出てきたモジュールに限り、items 例外として**モジュール専用テーブルを許可する**逃げ道を data-model.md で残す。コア構造は変えない。
+該当が出てきたモジュールに限り、items 例外として**モジュール専用テーブルを許可する**回避策を data-model.md で残す。コア構造は変えない。
 
 ---
 
@@ -360,7 +360,7 @@ D-01 により Hash もプロジェクト配下に置かれる。Phase 1 では 
 
 **理由**:
 - 現時点でバイナリ添付なし (ファイル添付機能は要件外)
-- 単一テキストファイルは diff が取れる / Git で版管理できる利点が大きい
+- 単一テキストファイルは diff が取れる / Git でバージョン管理できる利点が大きい
 - ZIP 化は将来バイナリが入る段階で導入を再検討
 
 **バージョン管理**:
@@ -388,7 +388,7 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 | Windows | `%APPDATA%\mym-tools\` |
 | macOS | `~/Library/Application Support/mym-tools/` |
 
-中身:
+内容:
 
 ```
 <userdata>/
@@ -411,7 +411,7 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
   - Windows: x64 `MyMyTools.exe`と`nrbf-decoder.exe`をportable ZIPに格納し、同じ任意フォルダへの展開 / 上書きで更新完了
 - GitHub Releaseは`workflow_dispatch`からversionを入力して手動実行し、tag commitの3設定と一致する場合だけ作成する (ADR-0013)
 - macOS / Windowsの両portable ZIPが揃ってからdraft Releaseを作成し、アップロード成功後に公開する
-- アプリ起動時に DB の `schema_version` を読み、想定外なら**起動を停止しエラー画面**を出す (黙って壊さない)
+- アプリ起動時に DB の `schema_version` を読み、想定外なら**起動を停止しエラー画面**を出す (通知せずに壊さない)
 - 「新しいバージョンの取得」は OS のブラウザでリリースページを開くだけ。アプリ内ダウンローダは持たない
 
 ---
@@ -472,7 +472,7 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 ### 10.7 PNG最適化境界
 
 - `pngopt`は既定有効・`other` categoryのstatelessモジュールとし、入力path、設定、結果、履歴をitems、設定、横断検索、export / importへ保存しない
-- 自作のshotqのライブラリ部分を`src-tauri/crates/shotq`へ複製してpath依存にし、`shotq::optimize`をRustから直接呼ぶ。複製元のcommitは`UPSTREAM.md`に記録し、複製したソースは編集しない。出力に効く依存crateはshotqの`Cargo.lock`と同じ版に固定し、CLIとのバイト一致を契約テストで確かめる
+- 自作のshotqのライブラリ部分を`src-tauri/crates/shotq`へ複製してpath依存にし、`shotq::optimize`をRustから直接呼ぶ。複製元のcommitは`UPSTREAM.md`に記録し、複製したソースは編集しない。出力に効く依存crateはshotqの`Cargo.lock`と同じバージョンに固定し、CLIとのバイト一致を契約テストで確認する
 - shotqは内部でrayonの全体プールを使う。これはADR-0009 R-2の限定例外で、アプリのコード (`src-tauri/src`) には`rayon::`を書かない。`shotq::optimize`は`spawn_blocking`の中からだけ呼び、処理はアプリ全体で同時に1つにする (shotqの並列処理にはワーカー同士が進捗を待つ箇所があるため)。panicはファイル単位で受け止める
 - PNG本体はWebViewへ渡さず、Rustの`pngopt_optimize_file` / `pngopt_scan_folder` / `pngopt_optimize_folder`がuser-selected pathを読み書きする。フォルダ処理の進捗はTauri Channelで通知する
 - 入力はPNGだけで、1ファイル128 MiB、4,000万画素 (IHDRでデコード前に確認)、1回10,000ファイルを上限とする。4,000万画素でshotqは約110 ms・最大メモリ約400 MB (Apple M4 Max)
@@ -484,7 +484,7 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 - `encoding`は既定有効・`text` categoryのstatelessモジュールとし、入力path、設定、結果、履歴をitems、設定、横断検索、export / importへ保存しない (ADR-0024)
 - テキストファイルの判定・復号・符号化はRustの`encoding_rs`で行う。共通処理は`src-tauri/src/modules/text_encoding.rs` (`pub(crate)`) に置き、`encoding`と`csvview`が使う。文字コードは閉じたenumで受け取り、`Encoding::for_label`は使わない
 - ファイル本体はWebViewへ渡さず、`encoding_inspect_file` / `encoding_convert_file`がuser-selected pathを読み書きする。WebViewへ返すのは判定結果、統計、先頭2,000文字のプレビュー、問題の位置だけ
-- 置換文字で黙って壊さない。復号・符号化は`_without_replacement`系だけを使い、読めないバイトや表せない文字が1つでもあれば保存せず、件数と先頭20件の位置を返す。encoderが別の文字に寄せる¥ / ‾ / −と外字は警告する
+- 置換文字で通知せずに壊さない。復号・符号化は`_without_replacement`系だけを使い、読めないバイトや表せない文字が1つでもあれば保存せず、件数と先頭20件の位置を返す。encoderが別の文字に寄せる¥ / ‾ / −と外字は警告する
 - 変換元と変換先が同じ文字コードなら文字を往復させず、改行とBOMだけをバイト単位で変える
 - 入力は1ファイル64 MiB。読込・判定・変換を1 MiBごとに区切ってcancelを確認し、変換は区切りごとに一時ファイルへ書いて、置換直前にもcancelを確認してからatomic replaceする。出力先が入力と同じファイル (hardlinkを含む) なら拒否する
 - `csvview`は同じ共通処理で判定・復号し、`csvview_read_file`が復号済みの文字列を返す (ファイル10 MiB、復号後32 MiB)。読めないバイトがあれば位置を示して拒否する。CSVの解析と変換はWeb Workerで行い、解析済みの行はWorkerに持ち、メインスレッドへはプレビュー (1,001レコード・100列・1セル200文字まで) と変換結果だけを送る
@@ -545,7 +545,7 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 | Markdown | `react-markdown` + `remark-gfm` + `rehype-highlight` (ADR-0002 で確定) |
 | Mermaid図 | Mermaid 12.3.0 (ELK同梱)、strict security、dynamic import |
 | 自由図編集 | draw.io 32.7.4固定submodule、IPC権限なしloopback origin、sandboxed iframe |
-| キャンバス | 自作エディタ (React の SVG 描画、モジュール内の Zustand store 1 つ)。実行時の依存を足さない (ADR-0026) |
+| キャンバス | 自作エディタ (React の SVG 描画、モジュール内の Zustand store 1 つ)。実行時の依存を追加しない (ADR-0026) |
 | PDF結合 | `lopdf 0.45`（MSRV 1.88、`aes 0.9.2`固定、展開済みstream 64 MiB上限、終端のないstreamの事前検査） |
 | 文字コード判定・変換 | `encoding_rs 0.8`（WHATWG。`_without_replacement`系だけを使う）、`same-file 1`（出力先と入力の同一判定） |
 | フォルダ容量 | 標準ライブラリの`read_dir`、macOSは`libc 0.2`の`statfs`（ネットワーク上のボリュームの判定）、Windowsは`windows-sys`の`GetDriveTypeW` / `GetCompressedFileSizeW` / `GetDiskFreeSpace(Ex)W` |
@@ -578,10 +578,10 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 
 ## 15. 改訂履歴
 
-| 日付 | 版 | 内容 |
+| 日付 | バージョン | 内容 |
 |------|----|------|
 | 2026-04-25 | 0.1 | 初版ドラフト (要件 0.2 を前提) |
-| 2026-04-25 | 0.2 | レビュー反映: §2.2 を「やらない」と「最初から入れる」に分離し Zustand を Day 1 採用 / Tokio が同梱前提であることを明示 / §6.1 に payload_schema_version カラム追加 / §6.2 で Lazy Migration on Read を規定 / §6.3 で FTS5 と items の同一トランザクション規約をトリガで実装と規定 / §6.6 で性能スケーリングの見通しと items 例外の逃げ道を明記 / §13 に Zustand 追加 / Q-06/07/09 (要件側で D 確定) と Q-10 (rusqlite 確定) を本書から削除 / Q-16 を新規起票 |
+| 2026-04-25 | 0.2 | レビュー反映: §2.2 を「やらない」と「最初から入れる」に分離し Zustand を Day 1 採用 / Tokio が同梱前提であることを明示 / §6.1 に payload_schema_version カラム追加 / §6.2 で Lazy Migration on Read を規定 / §6.3 で FTS5 と items の同一トランザクション規約をトリガで実装と規定 / §6.6 で性能スケーリングの見通しと items 例外の回避策を明記 / §13 に Zustand 追加 / Q-06/07/09 (要件側で D 確定) と Q-10 (rusqlite 確定) を本書から削除 / Q-16 を新規起票 |
 | 2026-04-30 | 0.3 | ADR-0009 受理反映: §11 のファイルハッシュ行を Tauri Channel + `CancellationToken` + `spawn_blocking` 規約に更新 / §14 から Q-15 を削除 (ADR-0009 で決着) |
 | 2026-04-30 | 0.4 | ADR-0010 受理反映: §13 の「ビルド/配布パイプライン (CI、コード署名手順)」未確定項目を「CI 確定 (ADR-0010) / CD は将来 ADR」の形に分離。CI 範囲はジョブ構成・matrix・branch protection・lint 連携を ADR-0010 で固定済 |
 | 2026-08-22 | 0.5 | ADR-0013受理反映: §9をmacOS / Windows portable ZIPへ統一し、手動version入力から全OS成功後にReleaseを公開するPhase 1 CDを§13の確定事項へ追加 |
@@ -606,12 +606,12 @@ OS 標準のユーザーデータディレクトリを使用 (Tauri 標準の `a
 
 ## キャンバス (ADR-0026、ADR-0028)
 
-ベクター描画の SVG-Edit 同梱 (ADR-0021) は、自作のキャンバスエディタに置き換えた。iframe、loopback サーバ、postMessage のブリッジはない。設計の正典は [キャンバスの設計](canvas-editor-design.md)。
+ベクター描画の SVG-Edit 同梱 (ADR-0021) は、自作のキャンバスエディタに置き換えた。iframe、loopback サーバ、postMessage のブリッジはない。設計の正式な仕様は [キャンバスの設計](canvas-editor-design.md)。
 
 - `VectorWorkspacePage` が作品バー (作品の切替、新規、取込、タイトル、タグ、未保存の表示、保存、削除) と、作品の読み込み・保存、未保存の確認、ファイルのダイアログを受け持つ。その下に `EditorRoot` (レイヤー、キャンバス、プロパティ、ツールバー) を置く
 - エディタの状態は `src/modules/vector/editor/state/store.ts` の Zustand の vanilla store 1 つ (`editorStore`) が持つ。アプリ全体の状態 (`useAppStore`) には入れず、Context も使わない。文書は payload v3 と同じ形で、変換層を持たない
 - モデル、状態、ツール、ヒットテストは DOM に依存しない。描画はノードを `SvgEl` (SVG 要素の素朴な木) にしてから、画面では React 要素、SVG 書き出しでは文字列にする。PNG はその SVG を画像として読み込んで canvas に描く
-- ファイルの読み書きは、画面が `canvasIo.ts` の関数をエディタの登録口 (`setImportFileReader`、`setExportWriter`) に渡す。エディタは Tauri の IPC を直接呼ばない。OS からのドロップは Tauri の webview のイベントで受ける (HTML5 のドラッグ&ドロップは使わない)
-- `modules/vector` の Rust は payload v3 の検証と検索用テキストの照合 (`scene.rs`。v2 の検証は v1 → v2 の段と v2 の入力のために凍結して残す)、v1 と v2 からの変換 (`upgrade.rs`、Eager-on-Read。1 段ずつ)、取込の検証 (`vector_read_file` / `vector_read_image`、SVG ポリシー `validation.rs`)、書き出し (`vector_write_file`、拡張子と大きさ、XML として整形式でルートが `svg` であることを確かめて原子的に書く)、変換できない v1 の元の SVG の書き出し (`vector_export_original_svg`、行は変えない、ADR-0027) を持つ。SVG ポリシーは `src/modules/vector/policy/` にあり、TypeScript と Rust が同じ `policy.json` と `validation-fixtures.json` を読む
+- ファイルの読み書きは、画面が `canvasIo.ts` の関数をエディタの登録用の関数 (`setImportFileReader`、`setExportWriter`) に渡す。エディタは Tauri の IPC を直接呼ばない。OS からのドロップは Tauri の webview のイベントで受ける (HTML5 のドラッグ&ドロップは使わない)
+- `modules/vector` の Rust は payload v3 の検証と検索用テキストの照合 (`scene.rs`。v2 の検証は v1 → v2 の段と v2 の入力のために凍結して残す)、v1 と v2 からの変換 (`upgrade.rs`、Eager-on-Read。1 段ずつ)、取込の検証 (`vector_read_file` / `vector_read_image`、SVG ポリシー `validation.rs`)、書き出し (`vector_write_file`、拡張子と大きさ、XML として整形式でルートが `svg` であることを確認して原子的に書く)、変換できない v1 の元の SVG の書き出し (`vector_export_original_svg`、行は変えない、ADR-0027) を持つ。SVG ポリシーは `src/modules/vector/policy/` にあり、TypeScript と Rust が同じ `policy.json` と `validation-fixtures.json` を読む
 - 軽量な一覧は共通ストレージから metadata だけを SELECT し、検索はモジュール宣言 (`search_preview_field() = "text"`) から表示用 payload を SQL 投影する。画像を含む payload を一覧や検索の IPC に載せない
-- 第 2 段階 (ADR-0028) の幾何はエディタの中の純関数で、依存を足さずに自作した: 行列と曲線 (`geometry/`)、パスの形と点の操作 (`path/`)、ブーリアン演算 (`boolean/`、結果は保存せず、ノードのオブジェクトをキーに使い回す)、線のアウトライン化 (`outline/`)、曲線の当てはめ (`pencil/`)、埋め込み SVG の変換 (`svgconvert/`、DOM の `DOMParser` で読む)。どれも求められないときに例外で画面を止めず、理由を返す
+- 第 2 段階 (ADR-0028) の幾何はエディタの中の純関数で、依存を追加せずに自作した: 行列と曲線 (`geometry/`)、パスの形と点の操作 (`path/`)、ブーリアン演算 (`boolean/`、結果は保存せず、ノードのオブジェクトをキーに使い回す)、線のアウトライン化 (`outline/`)、曲線の当てはめ (`pencil/`)、埋め込み SVG の変換 (`svgconvert/`、DOM の `DOMParser` で読む)。どれも求められないときに例外で画面を止めず、理由を返す

@@ -1,8 +1,8 @@
 /**
  * 書き出しの型 (`docs/canvas-editor-design.md` §4.9)。
  *
- * ファイルへの書き込みは、`writer.ts` の登録口に渡された `ExportWriter` が行う。
- * 中身の形は Rust の `vector_write_file(path, format, data)` に合わせる
+ * ファイルへの書き込みは、`writer.ts` の登録用の関数に渡された `ExportWriter` が行う。
+ * 内容の形は Rust の `vector_write_file(path, format, data)` に合わせる
  * (SVG は文字列そのまま、PNG は `data:image/png;base64,` の data URL)。
  */
 import type { Rect } from "../model/geometry";

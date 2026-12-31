@@ -93,7 +93,7 @@ describe("v3 の作成の既定値 (§3)", () => {
     },
   ];
 
-  it("箱を持つノードは回転 0、線は端なし・マイター・実線", () => {
+  it("ボックスを持つノードは回転 0、線は端なし・マイター・実線", () => {
     expect(createRect().rotation).toBe(0);
     expect(createFrame().rotation).toBe(0);
     expect(createStroke()).toEqual({
@@ -106,9 +106,9 @@ describe("v3 の作成の既定値 (§3)", () => {
     });
   });
 
-  it("パスの箱は曲線の範囲 (ハンドルの先は含めない)。既定はペンと同じ見た目", () => {
+  it("パスのボックスは曲線の範囲 (ハンドルの先は含めない)。既定はペンと同じ見た目", () => {
     const path = createPath(curve);
-    // 曲線の上端は y = 10 - 15 = -5。点をその分下げ、箱の y に足す
+    // 曲線の上端は y = 10 - 15 = -5。点をその分下げ、ボックスの y に足す
     expect(path).toMatchObject({ x: 0, width: 40, rotation: 0, fillRule: "nonzero" });
     expect(path.y).toBeCloseTo(-5, 10);
     expect(path.height).toBeCloseTo(15, 10);
@@ -178,7 +178,7 @@ describe("v3 の作成の既定値 (§3)", () => {
     expect(checkSavable(doc)).toBeNull();
   });
 
-  it("保存する版は 3 で、Rust の CURRENT_PAYLOAD_VERSION と同じ", () => {
+  it("保存するバージョンは 3 で、Rust の CURRENT_PAYLOAD_VERSION と同じ", () => {
     expect(PAYLOAD_VERSION).toBe(3);
     const rust = readFileSync(
       resolve(process.cwd(), "src-tauri/src/modules/vector/mod.rs"),

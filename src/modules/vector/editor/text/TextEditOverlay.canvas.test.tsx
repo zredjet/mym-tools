@@ -1,5 +1,5 @@
 /**
- * 本文の編集を、本物の `CanvasView` (ウィンドウの blur の処理、アンマウントの後片付け) を通して確かめる。
+ * 本文の編集を、本物の `CanvasView` (ウィンドウの blur の処理、アンマウントの後片付け) を通して確認する。
  */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { StrictMode } from "react";

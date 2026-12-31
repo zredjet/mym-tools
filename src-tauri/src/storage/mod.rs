@@ -131,10 +131,10 @@ pub trait StorageService: Send + Sync + std::fmt::Debug {
     /// items のユーザー編集更新。`data_revision` を **+1** (`data-model.md` §7.2)。
     /// 引数が多いのは items テーブルのカラム数に対応するため意図的。
     ///
-    /// 保存されている行が今の版で読めないときは上書きしない (ADR-0027)。同じトランザクションの中で、
-    /// 保存されている行の版が `module.current_payload_version()` より古ければ、保存されている payload の
+    /// 保存されている行が今のバージョンで読めないときは上書きしない (ADR-0027)。同じトランザクションの中で、
+    /// 保存されている行のバージョンが `module.current_payload_version()` より古ければ、保存されている payload の
     /// 引き上げを試し、失敗するなら `PayloadUpgradeFailed` で拒否する (行と `data_revision` は変えない)。
-    /// 新しい版の行は `UnsupportedFuturePayloadVersion` で拒否する。`module` はこの確認のためだけに渡す。
+    /// 新しいバージョンの行は `UnsupportedFuturePayloadVersion` で拒否する。`module` はこの確認のためだけに渡す。
     #[allow(clippy::too_many_arguments)]
     fn update_item(
         &self,
@@ -177,9 +177,9 @@ pub trait StorageService: Send + Sync + std::fmt::Debug {
         module: &dyn ModuleBackend,
     ) -> Result<Item, AppError>;
 
-    /// 保存されている行の `payload_schema_version` が `current_version` と違うときだけ、その版と
+    /// 保存されている行の `payload_schema_version` が `current_version` と違うときだけ、そのバージョンと
     /// 保存されている payload を返す (同じなら `None`。payload を読まない)。Eager-on-Read は
-    /// **発火させない**。変換できない v1 の作品から元の内容を取り出す口 (`vector_export_original_svg`、
+    /// **発火させない**。変換できない v1 の作品から元の内容を取り出すAPI (`vector_export_original_svg`、
     /// ADR-0027) が使う。
     /// 行が無ければ `AppError::NotFound`。
     fn stored_payload_if_not_current(
@@ -279,7 +279,7 @@ pub trait StorageService: Send + Sync + std::fmt::Debug {
     /// **`data_revision` は増分しない**。
     fn set_last_auto_backup_at(&self, ts: &str) -> Result<(), AppError>;
 
-    /// payload の引き上げ (Eager-on-Read) の前のバックアップを、どの版のために取ったか
+    /// payload の引き上げ (Eager-on-Read) の前のバックアップを、どのバージョンのために取ったか
     /// (`meta.payload_upgrade_backup.<module_id>`、記録が無ければ 0。ADR-0027)。
     fn payload_upgrade_backup_version(&self, module_id: &str) -> Result<u32, AppError>;
 
@@ -306,7 +306,7 @@ pub trait StorageService: Send + Sync + std::fmt::Debug {
     /// `data_revision` の読み取りと Online Backup を **同じロック区間** で行う。
     ///
     /// `path_for_revision` にその時点の `data_revision` を渡して書き出し先を決めるため、
-    /// ファイル名の `-r<N>` とバックアップの中身が同じ時点を指す。戻り値は書き出し先と revision。
+    /// ファイル名の `-r<N>` とバックアップの内容が同じ時点を指す。戻り値は書き出し先と revision。
     fn take_online_backup_at_revision(
         &self,
         path_for_revision: &dyn Fn(i64) -> PathBuf,

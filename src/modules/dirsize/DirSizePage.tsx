@@ -827,7 +827,7 @@ function OtherDetails({
       <p className="font-semibold">ほか {parent.other_count.toLocaleString()} 項目</p>
       <p className="text-[var(--fg-muted)]">
         「{parentLabel}」の中で、大きい順の上位 {result.top_limit.toLocaleString()}
-        件に入らなかった項目をまとめています。中身はこのフォルダを走査すると確かめられます。
+        件に入らなかった項目をまとめています。内訳はこのフォルダを走査すると確認できます。
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <DetailRow label="サイズ" value={formatExactBytes(parent.other_logical)} />

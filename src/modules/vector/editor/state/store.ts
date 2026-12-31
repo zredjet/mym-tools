@@ -265,7 +265,7 @@ export function createEditorStore(
       setTool(toolId) {
         const state = get();
         if (toolId === "pathEdit" && state.editingPathId === null) return;
-        // ペンへの切替だけは点の編集を残す (同じパスに輪郭を足すため。§4.13.1)
+        // ペンへの切替だけは点の編集を残す (同じパスに輪郭を追加するため。§4.13.1)
         const endsPathEdit =
           state.editingPathId !== null && toolId !== "pathEdit" && toolId !== "pen";
         if (toolId === state.toolId && !endsPathEdit) return;

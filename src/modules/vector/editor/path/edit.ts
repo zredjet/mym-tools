@@ -3,14 +3,14 @@
  *
  * 返すもの:
  * - `insertPointAt(sub, segmentIndex, t)`: 辺 `segmentIndex` (`subpathToSegments` の添字。点 i から点 i + 1、
- *   閉じる辺は n - 1) の t に点を足した輪郭。曲線の形は変わらない (de Casteljau で分ける)
- *   - 変えるのは、足す点と、辺の両端の 2 点のハンドル (前の点の `out`、次の点の `in`) だけ。ほかの点は
+ *   閉じる辺は n - 1) の t に点を追加した輪郭。曲線の形は変わらない (de Casteljau で分ける)
+ *   - 変えるのは、追加する点と、辺の両端の 2 点のハンドル (前の点の `out`、次の点の `in`) だけ。ほかの点は
  *     同じオブジェクトのまま
- *   - 線分 (両端のハンドルが null) なら、ハンドルのない角の点を足す
+ *   - 線分 (両端のハンドルが null) なら、ハンドルのない角の点を追加する
  *   - 両端のハンドルの null はそのまま (null の側は点が制御点なので、分けても点に重なる)
- *   - 足す点の `mirror` は前後のハンドルから推す (`inferMirror`: 同じ直線の上なので `angle` か `angle-length`)。
+ *   - 追加する点の `mirror` は前後のハンドルから推す (`inferMirror`: 同じ直線の上なので `angle` か `angle-length`)。
  *     両端の点が `angle-length` で、分けてハンドルの長さがそろわなくなったら `angle` にする
- *   - t が 0 以下か 1 以上なら何もせず、同じ輪郭を返す (端の点に重なる点は足さない)
+ *   - t が 0 以下か 1 以上なら何もせず、同じ輪郭を返す (端の点に重なる点は追加しない)
  *   - 辺の添字が範囲の外なら RangeError
  *
  * 前提: 純関数。
@@ -66,7 +66,7 @@ export function insertPointAt(sub: Subpath, segmentIndex: number, t: number): Su
   }
   const points = pts.slice();
   if (j === 0 && i === n - 1) {
-    // 閉じる辺: 最後に足す。i と j が同じ点 (点 1 個) にはならない (n >= 2)
+    // 閉じる辺: 最後に追加する。i と j が同じ点 (点 1 個) にはならない (n >= 2)
     points[i] = prev;
     points[0] = next;
     points.push(added);

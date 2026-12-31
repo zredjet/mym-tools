@@ -55,7 +55,7 @@ pub async fn nrbf_inspect_file(
         .map_err(|error| AppError::Internal(format!("NRBFデコーダーを開始できません: {error}")))?
         .args(arguments)
         // sidecar は応答全体を 1 行の JSON で書くため、行単位で受けると最後に 1 度しか
-        // Stdout が届かず、256 MiB の上限を受信中に効かせられない。読めた分ずつ受け取る
+        // Stdout が届かず、256 MiB の上限を受信中に効かせられない。読めた部分ずつ受け取る
         .set_raw_out(true);
     let (mut receiver, child) = command.spawn().map_err(|error| {
         AppError::Internal(format!("NRBFデコーダーの起動に失敗しました: {error}"))

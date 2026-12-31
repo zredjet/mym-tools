@@ -98,7 +98,7 @@ describe("線のアウトライン化の操作", () => {
     expect(store.getState().doc).toBe(before);
   });
 
-  it("当てられないとき (ショートカットで線のないノードやブーリアンの子だけ) は文書を変えず、理由を出す", () => {
+  it("適用できないとき (ショートカットで線のないノードやブーリアンの子だけ) は文書を変えず、理由を出す", () => {
     for (const [id, reason] of [
       ["e", "noStroke"],
       ["c1", "booleanChild"],
@@ -111,7 +111,7 @@ describe("線のアウトライン化の操作", () => {
     }
   });
 
-  it("Shift+Cmd/Ctrl+O で当てる。押しっぱなしの繰り返しは受けて何もしない", () => {
+  it("Shift+Cmd/Ctrl+O で適用する。押しっぱなしの繰り返しは受けて何もしない", () => {
     const store = storeWith(["r"]);
     const env: ShortcutEnv = {
       store,

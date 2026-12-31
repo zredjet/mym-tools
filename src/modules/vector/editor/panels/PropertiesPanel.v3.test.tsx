@@ -90,7 +90,7 @@ describe("位置と大きさ: 回転と反転 (§5.3)", () => {
     expect([node("a").rotation, node("b").rotation]).toEqual([45, 45]);
   });
 
-  it("箱を持たないノード (線・ブーリアン) を含むと回転の欄を出さない", () => {
+  it("ボックスを持たないノード (線・ブーリアン) を含むと回転の欄を出さない", () => {
     render(<PropertiesPanel />);
     select("a", "l");
     expect(screen.queryByRole("textbox", { name: "回転" })).toBeNull();
@@ -132,7 +132,7 @@ describe("線: 端・角・破線 (§5.3)", () => {
     expect(checkSavable(state().doc)).toBeNull();
   });
 
-  it("規則に合わない破線は当てない (負の値、9 個以上、合計 0、数値でない)", () => {
+  it("規則に合わない破線は適用しない (負の値、9 個以上、合計 0、数値でない)", () => {
     render(<PropertiesPanel />);
     select("l");
     for (const bad of ["-1 2", "1 1 1 1 1 1 1 1 1", "0 0", "a b", "20000"]) {
@@ -235,7 +235,7 @@ describe("変換の節 (§5.3)", () => {
     expect(node("u").children).toEqual(["c1", "c2"]);
   });
 
-  it("当てられないときは理由を出す (結果が空のブーリアン)", () => {
+  it("適用できないときは理由を出す (結果が空のブーリアン)", () => {
     act(() =>
       state().apply((doc) => ({
         ...doc,

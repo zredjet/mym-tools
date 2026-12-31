@@ -4,7 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 /**
- * プロンプト本文の `{{name}}` を `variables` で差し込んだ完成プロンプトを返す
+ * プロンプト本文の `{{name}}` を `variables` で挿入した完成プロンプトを返す
  * (`prompt_render_template` / pure function)。
  */
 export function promptRenderTemplate(input: {

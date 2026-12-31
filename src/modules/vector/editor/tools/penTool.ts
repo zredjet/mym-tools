@@ -2,13 +2,13 @@
  * ペン (P、`docs/canvas-editor-design.md` §4.13.4)。
  *
  * - クリックで角の点、ドラッグで滑らかな点 (ドラッグの向きと長さが描く向きの `out`、反対が `in`、
- *   `angle-length`) を足す。Shift で、前の点から見て 45° 刻みに固定する (ページの向き。ドラッグのハンドルも)
+ *   `angle-length`) を追加する。Shift で、前の点から見て 45° 刻みに固定する (ページの向き。ドラッグのハンドルも)
  * - 描き始めの点をクリックすると輪郭を閉じて終える。最後の点のクリック、Enter と Esc で開いたまま終える。
  *   描いている間の Backspace は最後の点を消す
  * - 何も編集していないときは新しいパスを作る。親は作成ツールと同じ決め方 (`creationParent`。ブーリアンの
  *   スコープではブーリアンの外)。パスは 2 点目を置いたときに作るので、点を 1 個しか置かずに終えたパスは残らない
- * - 点の編集の中 (`editingPathId` を残したままペンに切り替えたとき) は、同じパスに輪郭を足す。開いた輪郭の端の点から
- *   始めるとその輪郭を続け、線分をクリックすると点を足す。終えたら点の編集 (`pathEdit`) に戻る
+ * - 点の編集の中 (`editingPathId` を残したままペンに切り替えたとき) は、同じパスに輪郭を追加する。開いた輪郭の端の点から
+ *   始めるとその輪郭を続け、線分をクリックすると点を追加する。終えたら点の編集 (`pathEdit`) に戻る
  * - 描き終えたら、選択ツールに戻って作ったパスを選ぶ (§4.4)
  * - 最後の点からポインターまでの予定の線を重ね描きする (`PathEditOverlay`)
  *
@@ -66,7 +66,7 @@ type Store = ToolContext["store"];
 type Press =
   /** 最初の点を置いた (まだ文書にない)。ドラッグでハンドルを決める */
   | { kind: "pending"; screen: Point; at: Point }
-  /** 点を足した / 輪郭を閉じた (ジェスチャーの中)。ドラッグでハンドルを決める */
+  /** 点を追加した / 輪郭を閉じた (ジェスチャーの中)。ドラッグでハンドルを決める */
   | {
       kind: "add" | "close";
       screen: Point;
@@ -95,7 +95,7 @@ function ownGestureOpen(store: Store): boolean {
 }
 
 /**
- * 今の描きかけと、それが指す所。描きかけが今の文書で続けられなければ片付ける。作ったパスが Undo で消えたときは
+ * 今の描きかけと、それが指す箇所。描きかけが今の文書で続けられなければ片付ける。作ったパスが Undo で消えたときは
  * 最初の点だけの状態として返し、パスの ID は残す (Redo で戻ればまたそのパスを続ける)。
  */
 function currentDrawing(store: Store): { pen: PenDrawing; target: PenTarget } | null {
@@ -259,7 +259,7 @@ function onPointerDown(event: CanvasPointerEvent, ctx: ToolContext): void {
     return;
   }
 
-  // 点の編集の中: 開いた輪郭の端から続ける、線分に点を足す、新しい輪郭を描き始める
+  // 点の編集の中: 開いた輪郭の端から続ける、線分に点を追加する、新しい輪郭を描き始める
   const editingId = state.editingPathId;
   const geometry = editingId === null ? null : pageGeometry(state.doc, editingId);
   if (editingId !== null && geometry) {
@@ -478,7 +478,7 @@ function onCancel(ctx: ToolContext): void {
 
 /**
  * 点を確定した後の文書を覚える。押す前の文書が覚えた中にあれば、それより後 (Undo で取り消されたもの) を捨ててから
- * 足す。なければ (ほかの操作の後) 新しく始める。
+ * 追加する。なければ (ほかの操作の後) 新しく始める。
  */
 function recordCommit(before: CanvasDocument, after: CanvasDocument): void {
   if (after === before) return;
@@ -490,7 +490,7 @@ function recordCommit(before: CanvasDocument, after: CanvasDocument): void {
 
 /**
  * 描いている間の Backspace: 最後の点を消す。今の文書がこの描画で点を確定した後の文書のままなら、Undo で取り消す
- * (作ったパスの 2 点目なら作成ごと取り消し、履歴に何も残さない。§4.13.4)。ほかの操作の後なら、点を消す変更を当てる。
+ * (作ったパスの 2 点目なら作成ごと取り消し、履歴に何も残さない。§4.13.4)。ほかの操作の後なら、点を消す変更を適用する。
  */
 function removeLastPoint(store: Store, drawing: { pen: PenDrawing; target: PenTarget }): void {
   const state = store.getState();

@@ -1,6 +1,6 @@
 //! テキストファイルの文字コードを判定・復号する共通処理 (ADR-0024)。
 //!
-//! M-文字コード変換 (`encoding`) と M-CSV ビューア (`csvview`) が使う。置換文字で黙って
+//! M-文字コード変換 (`encoding`) と M-CSV ビューア (`csvview`) が使う。置換文字で通知せずに
 //! 壊さないため、encoding_rs の `_without_replacement` 系だけを使い、不正なバイトは位置を
 //! 付けて呼び出し側へ返す。文字コードは閉じた enum で受け取り、`Encoding::for_label` は
 //! 使わない (未知のラベルが REPLACEMENT 符号化に解決されるのを避ける)。
@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::AppError;
 
-/// 読み込み・復号・符号化を区切る単位。区切りごとに取消しを確かめる (ADR-0009)。
+/// 読み込み・復号・符号化を区切る単位。区切りごとに取消しを確認する (ADR-0009)。
 pub(crate) const CHUNK_SIZE: usize = 1024 * 1024;
 /// 位置を返す問題の件数の上限。件数そのものは最後まで数える。
 pub(crate) const MAX_ISSUES: usize = 20;

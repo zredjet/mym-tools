@@ -1,12 +1,12 @@
 /**
  * ノードを `SvgEl` にする (§4.3、契約は `render/types.ts` の `BuildNodeSvg`)。
  *
- * 形の規則は `buildNodeShell` (ノード 1 個、子は差し込み位置のまま) にだけ書く。
+ * 形の規則は `buildNodeShell` (ノード 1 個、子は挿入位置のまま) にだけ書く。
  * 書き出し用の `buildNodeSvg` はそれを再帰で組み立て、画面 (`canvas/DocumentLayer.tsx`) は
- * ノードごとのコンポーネントが同じ関数を呼んで子のコンポーネントを差し込む。
+ * ノードごとのコンポーネントが同じ関数を呼んで子のコンポーネントを挿入する。
  *
- * 第 2 段階 (§4.3) で足した描き方:
- * - 回転は、ノードを描く要素のうち最も外側に `transform="rotate(θ cx cy)"` を付ける (中心は箱の中心、
+ * 第 2 段階 (§4.3) で追加した描き方:
+ * - 回転は、ノードを描く要素のうち最も外側に `transform="rotate(θ cx cy)"` を付ける (中心はボックスの中心、
  *   親の座標系)。frame は子と切り抜きも含めて回る。回転 0 では付けない
  * - 線の端・角・破線は `stroke-linecap` `stroke-linejoin` `stroke-dasharray`。既定値 (butt、miter、空) では
  *   付けない
@@ -150,8 +150,8 @@ export function assetDataUrl(asset: Asset): string {
 // ---------------------------------------------------------------------------
 
 /**
- * 塗りの属性。グラデーションは `defs` に定義を足す。
- * 座標は外接矩形を 0〜1 に正規化した値なので、`gradientTransform` で外接矩形へ写す
+ * 塗りの属性。グラデーションは `defs` に定義を追加する。
+ * 座標は外接矩形を 0〜1 に正規化した値なので、`gradientTransform` で外接矩形へ変換する
  * (`objectBoundingBox` と同じ結果で、文字の字形の外接矩形ではなくノードの矩形を基準にできる)。
  * 外接矩形の幅か高さが 0 なら、先頭の停止点の色の単色にする (§4.3)。
  */
@@ -166,7 +166,7 @@ function paintAttrs(
     return { fill: paint.color, "fill-opacity": paint.opacity === 1 ? undefined : paint.opacity };
   }
   if (box.width === 0 || box.height === 0) {
-    // 大きさ 0 の外接矩形には写せない (変換行列が潰れる) ので、先頭の停止点の色で塗る
+    // 大きさ 0 の外接矩形には変換できない (変換行列が潰れる) ので、先頭の停止点の色で塗る
     const first = paint.stops[0];
     if (!first) return { fill: "none" };
     return { fill: first.color, "fill-opacity": first.opacity === 1 ? undefined : first.opacity };
@@ -273,7 +273,7 @@ function shadowFilter(
   );
 }
 
-/** 定義があれば `<defs>` を先頭に置き、不透明度があれば `<g>` で包む。どちらもなければ要素そのもの。 */
+/** 定義があれば `<defs>` を先頭に置き、不透明度があれば `<g>` でラップする。どちらもなければ要素そのもの。 */
 function wrap(node: CanvasNode, defs: SvgEl[], body: SvgEl[]): SvgEl {
   const opacity = node.opacity === 1 ? undefined : node.opacity;
   if (defs.length === 0 && body.length === 1 && body[0] && opacity === undefined) return body[0];
@@ -298,7 +298,7 @@ function roundedClip(box: Box, radius: number, id: string): SvgEl {
 // ---------------------------------------------------------------------------
 
 /**
- * 字形が行の箱からはみ出しうる量 (フォントサイズに対する倍率)。斜体の左右、
+ * 字形が行のボックスからはみ出しうる量 (フォントサイズに対する倍率)。斜体の左右、
  * 行の高さがフォントサイズ以下のときのアセンダー・ディセンダーを含める。
  * 影のフィルタ領域 (ここ) と画面外の判定 (`canvas/culling.ts`) で同じ値を使う。
  */
@@ -334,7 +334,7 @@ function boxOf(node: { x: number; y: number; width: number; height: number }): B
 }
 
 /**
- * 回転したノードの最も外側の要素に `rotate(θ cx cy)` を付ける (§4.3)。中心は箱の中心 (親の座標系)。
+ * 回転したノードの最も外側の要素に `rotate(θ cx cy)` を付ける (§4.3)。中心はボックスの中心 (親の座標系)。
  * 要素がすでに `transform` を持っていれば (子だけの frame の `translate`)、その前に置く。回転 0 なら何もしない。
  */
 function withRotation(node: CanvasNode, shell: SvgEl): SvgEl {
@@ -353,7 +353,7 @@ function emptyShell(node: CanvasNode): SvgEl {
 
 /**
  * ノード 1 個を `SvgEl` にする。frame / group の子は `CHILDREN_SLOT` の要素で置き、
- * 呼び出し側が差し込む。ブーリアンは子を描かず、演算の結果 (`ctx.boolean`) を描く。
+ * 呼び出し側が挿入する。ブーリアンは子を描かず、演算の結果 (`ctx.boolean`) を描く。
  * `visible` が false なら null。座標は親の座標系。
  */
 export function buildNodeShell(node: CanvasNode, ctx: ShellContext): SvgEl | null {
@@ -552,7 +552,7 @@ function buildShape(node: CanvasNode, ctx: ShellContext): SvgEl {
       )
         .map((shape) => ({ d: subpathsToPathData(shape.subpaths), fillRule: shape.fillRule }))
         .filter((shape) => shape.d !== "");
-      // グラデーションを写す箱は結果の外接矩形。求められなければ子の形を囲む範囲 (§4.3、§4.15.3)
+      // グラデーションを変換するボックスは結果の外接矩形。求められなければ子の形を囲む範囲 (§4.3、§4.15.3)
       const box = result ? result.bounds : operandsBounds(evaluation.operands);
       if (shapes.length === 0 || !box) return emptyShell(node);
       const paint = {

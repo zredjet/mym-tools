@@ -52,7 +52,7 @@ function LabeledRow({ label, children }: { label: string; children: ReactNode })
  * 線の節 (§5.3)。対象は線を持てるすべてのノード (frame・矩形・楕円・線・パス・ブーリアン)。
  * 色、不透明度、太さ、端 (なし・丸・四角)、角 (マイター・丸・ベベル)、破線 (数値をスペースかカンマで区切る。空は実線)。
  * 「線なし」(stroke を null にする) は線のノードには出さない。線のノードと一緒に選んでいるときは、
- * 線のノードを対象から外して当てる (§4.6)。
+ * 線のノードを対象から外して適用する (§4.6)。
  */
 export function StrokeSection({ nodes }: { nodes: readonly StrokeNode[] }) {
   const strokes = nodes.map((node) => node.stroke).filter((s): s is Stroke => s !== null);

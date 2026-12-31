@@ -75,7 +75,7 @@ describe("shapes", () => {
 });
 
 describe("hitTestPath", () => {
-  it("ページ直下から当たったノードまでの道を返す", () => {
+  it("ページ直下から当たったノードまでの経路を返す", () => {
     expect(path(5, 5)).toEqual(["r0"]);
     expect(path(120, 70)).toEqual(["f", "r1"]);
     expect(path(155, 115)).toEqual(["f", "grp", "r2"]);
@@ -134,7 +134,7 @@ describe("hitTestPath", () => {
     expect(hitTestPath(bare, "p1", { x: 50, y: 50 }, 1)).toBeNull();
   });
 
-  it("線のない塗りの図形には余裕を付けない (隣の小さな図形の分まで当たらない)", () => {
+  it("線のない塗りの図形には余裕を付けない (隣の小さな図形の範囲まで当たらない)", () => {
     const a = createRect({ id: "a", x: 0, y: 0, width: 1, height: 1 });
     const b = createRect({ id: "b", x: 1, y: 2, width: 1, height: 1 });
     const d: CanvasDocument = {
@@ -262,7 +262,7 @@ describe("pickTarget", () => {
   });
 
   it("group のスコープは外接矩形の中の何もない場所もスコープの中 (point を渡す)", () => {
-    // grp の外接矩形 (140..180, 90..120)。(170, 105) は子のない場所 (道は [f])
+    // grp の外接矩形 (140..180, 90..120)。(170, 105) は子のない場所 (経路は [f])
     const at = (x: number, y: number) => pickTarget(doc, path(x, y), "grp", { point: { x, y } });
     expect(at(170, 105)).toEqual({ id: null, scopeId: "grp" });
     // 外接矩形の外は出る
@@ -273,12 +273,12 @@ describe("pickTarget", () => {
       pickTarget(overlapped, path(170, 105, overlapped), "grp", { point: { x: 170, y: 105 } }),
     ).toEqual({ id: "r1", scopeId: null });
     // ページ直下の frame の何もない場所は何もない場所 (スコープの group と重なる別の frame でも)
-    const outer = updateNode(doc, "f", { x: 100 }); // f はそのまま。道が [f] のときを確かめる
+    const outer = updateNode(doc, "f", { x: 100 }); // f はそのまま。経路が [f] のときを確認する
     expect(pickTarget(outer, ["f"], "grp", { point: { x: 170, y: 105 } })).toEqual({
       id: null,
       scopeId: "grp",
     });
-    // point を渡さなければ、従来どおり道だけで決める
+    // point を渡さなければ、従来どおり経路だけで決める
     expect(pickTarget(doc, path(170, 105), "grp")).toEqual({ id: null, scopeId: null });
   });
 
@@ -289,7 +289,7 @@ describe("pickTarget", () => {
     expect(pick(400, 300, null, { deep: true }).id).toBeNull();
   });
 
-  it("道に選択済みのノードがあれば、それを選ぶ", () => {
+  it("経路に選択済みのノードがあれば、それを選ぶ", () => {
     expect(pick(155, 115, null, { selection: new Set(["r2"]) }).id).toBe("r2");
     expect(pick(120, 70, null, { selection: new Set(["f"]) }).id).toBe("f");
     // ページ直下の frame の何もない場所は、frame を選んでいても null
@@ -313,7 +313,7 @@ describe("補助", () => {
     expect(isTopLevelFrame(doc, "f2")).toBe(false);
   });
 
-  it("frame を新しく足しても同じ規則", () => {
+  it("frame を新しく追加しても同じ規則", () => {
     const frame = createFrame({ id: "g", x: 0, y: 0, width: 50, height: 50, children: [] });
     expect(pickTarget(single(frame), ["g"], null).id).toBeNull();
   });

@@ -69,7 +69,7 @@ function bitmap(): Uint8Array {
 /**
  * encoding_rs の Shift_JIS encoder で 1 文字が何バイトになるか。表せなければ 0。
  * 1 バイトの規則と 2 バイトの表は `src-tauri/src/modules/charcount/mod.rs` のテストで
- * encoding_rs と一致することを確かめている。
+ * encoding_rs と一致することを確認している。
  */
 export function sjisByteLength(codePoint: number): 0 | 1 | 2 {
   if (isSjisSingleByte(codePoint)) return 1;

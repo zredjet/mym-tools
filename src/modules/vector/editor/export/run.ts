@@ -1,5 +1,5 @@
 /**
- * 書き出しの手順 (§4.9): 対象を決め、ファイルの中身を作り、登録された関数で書き込む。
+ * 書き出しの手順 (§4.9): 対象を決め、ファイルの内容を作り、登録された関数で書き込む。
  *
  * 文書は呼び出した時点のもの (store の今の文書) を使い、変えない (履歴も `revision` も増やさない)。
  * 上限の判定は、PNG を描く前と書き込む前に済ませる (1 つでも超えれば、どのファイルも書き込まない)。
@@ -56,7 +56,7 @@ export async function buildExportFiles(
     });
   }
 
-  // PNG: 大きさをすべて確かめてから描く
+  // PNG: 大きさをすべて確認してから描く
   const sizes = plan.targets.map((target) => {
     const size = pngSize(target.bounds, scale);
     if (!size.ok) throw new ExportError(size.reason);
@@ -69,7 +69,7 @@ export async function buildExportFiles(
     if (!size) continue;
     // 画像としての大きさを書き出す大きさにそろえる (倍率は整数なので範囲の整数 × 倍率と一致する)
     const svg = buildExportSvg(doc, target, { measurer, scale, lang });
-    // 中間の SVG はファイルにしないので大きさは見ない (上限は PNG の大きさで確かめる)
+    // 中間の SVG はファイルにしないので大きさは見ない (上限は PNG の大きさで確認する)
     const problem = checkExportSvg(svg, null);
     if (problem) throw new ExportError(problem);
     const data = await render(svg, size.width, size.height);

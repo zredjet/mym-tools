@@ -8,9 +8,9 @@ import type { CanvasDocument, VectorPayloadV3 } from "./types";
 import { validatePayload } from "./validate";
 
 /**
- * 保存する payload の版 (`payload_schema_version`)。Rust の `CURRENT_PAYLOAD_VERSION`
- * (`src-tauri/src/modules/vector/mod.rs`) と同じ値にする。古い版の行は Rust が読み込みのときに
- * この版へ変換するので、画面に届く payload はいつもこの版。
+ * 保存する payload のバージョン (`payload_schema_version`)。Rust の `CURRENT_PAYLOAD_VERSION`
+ * (`src-tauri/src/modules/vector/mod.rs`) と同じ値にする。古いバージョンの行は Rust が読み込みのときに
+ * このバージョンへ変換するので、画面に届く payload はいつもこのバージョン。
  */
 export const PAYLOAD_VERSION = 3;
 
@@ -39,7 +39,7 @@ export function parsePayload(value: unknown): ParsePayloadResult {
   return { ok: true, doc: fromPayload(value as VectorPayloadV3) };
 }
 
-/** 保存できる形か確かめる。保存の前に呼び、理由があれば保存せずに利用者へ示す。 */
+/** 保存できる形か確認する。保存の前に呼び、理由があれば保存せずに利用者へ示す。 */
 export function checkSavable(doc: CanvasDocument): string | null {
   return validatePayload(toPayload(doc));
 }

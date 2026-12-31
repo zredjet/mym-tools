@@ -7,8 +7,8 @@
  * 3. どちらでもなければページ直下
  *
  * 非表示・ロック中の frame (祖先が非表示・ロック中のものを含む) は親にしない。
- * frame の中かどうかは、祖先の frame が切り抜く分を除いた見えている範囲で決める。回転した frame は、点を frame の
- * 座標系に直してから箱で判定する (§4.11.2、`dropFrameContains`)。
+ * frame の中かどうかは、祖先の frame が切り抜く部分を除いた見えている範囲で決める。回転した frame は、点を frame の
+ * 座標系に直してからボックスで判定する (§4.11.2、`dropFrameContains`)。
  *
  * ブーリアン (§4.15.1): 作成ツール・ペン・取込は、ブーリアンのスコープの中でもブーリアンの親に置く
  * (ブーリアンの外の最も近い親。`outsideBooleans`)。ブーリアンのスコープは group と同じく外接矩形の中がスコープの中。
@@ -68,8 +68,8 @@ function scopeContains(
   if (!isGroupLike(scope)) return false;
   const bounds = getPageBounds(doc, scopeId);
   if (!bounds || !inside.rect(bounds)) return false;
-  // 祖先の切り抜く frame (`clip: true`) が切り抜いて見えない所は、スコープの外とする。
-  // 切り抜かない frame の矩形では弾かない (group がその外へはみ出していても、はみ出した所はスコープの中)。
+  // 祖先の切り抜く frame (`clip: true`) が切り抜いて見えない部分は、スコープの外とする。
+  // 切り抜かない frame の矩形では弾かない (group がその外へはみ出していても、はみ出した部分はスコープの中)。
   // 回転した切り抜く frame は外接矩形で近似する
   const clip = clipRegion(doc, scopeId);
   return clip === undefined || (clip !== null && inside.rect(clip));

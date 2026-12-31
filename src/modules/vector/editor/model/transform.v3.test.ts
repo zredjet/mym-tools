@@ -43,7 +43,7 @@ describe("cleanRotation", () => {
 });
 
 describe("fitPathNodes (§4.12)", () => {
-  it("点を動かして箱を合わせ、見た目を動かさない", () => {
+  it("点を動かしてボックスを合わせ、見た目を動かさない", () => {
     const base = createPath(square(10), { id: "p", x: 100, y: 50 });
     const shifted: PathNode = {
       ...base,
@@ -93,7 +93,7 @@ describe("fitPathNodes (§4.12)", () => {
 });
 
 describe("resizeNodes の回転 (§4.11.4)", () => {
-  it("回転していないパスも点を写す (箱だけを変えない)", () => {
+  it("回転していないパスも点を変換する (ボックスだけを変えない)", () => {
     const doc = docOf([createPath(square(10), { id: "p", x: 0, y: 0 })], ["p"]);
     const next = resizeNodes(
       doc,
@@ -143,7 +143,7 @@ describe("resizeNodes の回転 (§4.11.4)", () => {
     expect(next.nodes.t).toMatchObject({ width: 80, height: 20, sizing: "auto-height" });
   });
 
-  it("回転した frame の中の線はページ座標で端点を写す", () => {
+  it("回転した frame の中の線はページ座標で端点を変換する", () => {
     const doc = docOf(
       [
         createFrame({

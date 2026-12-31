@@ -1,7 +1,7 @@
 /**
  * payload v3 の検証 (§3.3〜3.6 と §3.5)。Rust の検証 (`scene::validate_v3`) と同じ規則で、
  * 契約データ `fixtures/payload-v3.json` で両者の合否をそろえる。保存の前の確認と、読み込んだ payload の
- * 確認に使う。古い版 (v1、v2) の payload は Rust が読み込みのときに v3 へ変換するので、ここには来ない。
+ * 確認に使う。古いバージョン (v1、v2) の payload は Rust が読み込みのときに v3 へ変換するので、ここには来ない。
  *
  * model の中で DOM に依存するのはここの SVG の検証 (`validateSvg` が DOMParser を使う) だけ。
  */
@@ -257,7 +257,7 @@ function checkSubpaths(value: unknown, path: string): number {
 // ---------------------------------------------------------------------------
 
 const COMMON = ["id", "name", "visible", "locked", "opacity", "type"] as const;
-/** 箱を持つノードの位置と大きさ。v3 で `rotation` を足した (§3.8) */
+/** ボックスを持つノードの位置と大きさ。v3 で `rotation` を追加した (§3.8) */
 const BOX = ["x", "y", "width", "height", "rotation"] as const;
 const NODE_KEYS = {
   frame: [...COMMON, ...BOX, "children", "clip", "fill", "stroke", "radius", "shadow"],
@@ -420,7 +420,7 @@ function checkImageData(mime: string, data: string, path: string): void {
   const head = decodeHead(data, 24);
   if (mime === "image/png") {
     if (head.length < 24 || !startsWith(head, PNG_SIGNATURE))
-      fail(path, "mime と画像の中身が一致しません");
+      fail(path, "mime と画像の内容が一致しません");
     const view = new DataView(head.buffer);
     const width = view.getUint32(16);
     const height = view.getUint32(20);
@@ -430,13 +430,13 @@ function checkImageData(mime: string, data: string, path: string): void {
       fail(path, `PNG の画素数は ${L.maxImagePixels} 以下にしてください`);
   } else if (mime === "image/jpeg") {
     if (head.length < 4 || !startsWith(head, [0xff, 0xd8, 0xff]))
-      fail(path, "mime と画像の中身が一致しません");
+      fail(path, "mime と画像の内容が一致しません");
   } else if (
     head.length < 12 ||
     !startsWith(head, ascii("RIFF")) ||
     !startsWith(head, ascii("WEBP"), 8)
   )
-    fail(path, "mime と画像の中身が一致しません");
+    fail(path, "mime と画像の内容が一致しません");
 }
 
 function checkAsset(key: string, value: unknown): "image" | "svg" {

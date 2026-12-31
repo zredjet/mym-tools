@@ -5,7 +5,7 @@
  * (文書でも履歴でもなく、未保存の判定に関係しない)。点の編集のツール (`tools/pathEditTool.ts`)、ペン
  * (`tools/penTool.ts`)、重ね描き、プロパティパネルの点の節が使う。
  *
- * パネルが読む口:
+ * パネルが読むAPI:
  * - `subscribePathEdit(listener)` / `getPathEditSnapshot()`: React は `usePathEditSnapshot()`
  *   (`useSyncExternalStore`)。スナップショットは変わるまで同じオブジェクト
  * - `selectedPoints(doc, editingPathId)`: 今も有効な、選んでいる点
@@ -61,15 +61,15 @@ export interface PenDrawing {
   parent: ParentRef;
   /** 描いている輪郭の添字 (`pathId` があるとき) */
   subpath: number;
-  /** 伸ばす端。"start" は先頭の前に足していく (描く向きが保存の順と逆) */
+  /** 伸ばす端。"start" は先頭の前に追加していく (描く向きが保存の順と逆) */
   end: "start" | "end";
   /** 描き始めの点 (まだ文書にないとき、作ったものが Undo で消えたときに使う) */
   origin: PenPoint;
   created: "path" | "subpath" | null;
-  /** 続けた輪郭の、描き始めたときの点の数 (Backspace で消せるのはそれより後に足した点) */
+  /** 続けた輪郭の、描き始めたときの点の数 (Backspace で消せるのはそれより後に追加した点) */
   baseCount: number;
   /**
-   * 描き始めたときのパスの輪郭の数 (点の編集の中で輪郭を足す・続けるとき)。輪郭の数がこれと合わなければ
+   * 描き始めたときのパスの輪郭の数 (点の編集の中で輪郭を追加する・続けるとき)。輪郭の数がこれと合わなければ
    * (Undo で描き始めより前に戻ったなど) 添字がほかの輪郭を指しうるので、描くのを終える
    */
   subpathCount: number;

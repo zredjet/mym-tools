@@ -1,5 +1,5 @@
 /**
- * 保存先の関数の登録口 (§4.9)。
+ * 保存先の関数の登録用の関数 (§4.9)。
  *
  * エディタはファイルの書き込み方を知らない。画面 (アプリでは `VectorWorkspacePage` が `canvasIo.ts` の
  * `writeExportFiles` を、開発用の画面では `dev/main.tsx` がダウンロードの関数を) `setExportWriter` で渡す。

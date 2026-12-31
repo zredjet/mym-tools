@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegexPage } from "@/modules/regex/RegexPage";
 import { TextDiffPage } from "@/modules/textdiff/TextDiffPage";
 
-/** 応答を返さない Worker。打ち切りタイマーが残っているかを確かめる */
+/** 応答を返さない Worker。打ち切りタイマーが残っているかを確認する */
 class SilentWorker {
   static instances: SilentWorker[] = [];
   onmessage: ((event: MessageEvent) => void) | null = null;

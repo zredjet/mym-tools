@@ -1,13 +1,13 @@
 /**
- * 取込の知らせ (取り込まなかった理由、draw.io の SVG の変換など)。ツールバーの上に浮かせる。
- * 閉じるボタンか、次の取込で消える。知らせ (`info`) は少し経つと消える。
+ * 取込の通知 (取り込まなかった理由、draw.io の SVG の変換など)。ツールバーの上に浮かせる。
+ * 閉じるボタンか、次の取込で消える。通知 (`info`) は少し経つと消える。
  */
 import { X } from "lucide-react";
 import { useEffect } from "react";
 import { cn } from "@/lib/cn";
 import { showImportNotice, useImportStatus } from "./status";
 
-/** `info` の知らせを出しておく時間 (ms)。 */
+/** `info` の通知を出しておく時間 (ms)。 */
 const INFO_DURATION = 8000;
 
 export function ImportNotice() {

@@ -36,7 +36,7 @@ pub(super) fn hard_link_key(_metadata: &Metadata) -> Option<(u64, u64)> {
 }
 
 /// ルートがネットワーク上のボリューム (`/Volumes` 配下の SMB など) なら、拒否する理由を返す。
-/// UNC などの文字列で分かるものとリンクの行き先は、呼び出し側 (`root.rs`) が先に確かめている。
+/// UNC などの文字列で分かるものとリンクの行き先は、呼び出し側 (`root.rs`) が先に確認している。
 #[cfg(target_os = "macos")]
 pub(super) fn ensure_local_volume(root: &Path) -> Result<(), String> {
     use std::ffi::CString;
@@ -62,7 +62,7 @@ pub(super) fn ensure_local_volume(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// パスのドライブ (Windows の prefix) を確かめる。ドライブ文字のあるローカルのドライブだけを通す。
+/// パスのドライブ (Windows の prefix) を確認する。ドライブ文字のあるローカルのドライブだけを通す。
 /// UNC・device path・ドライブ文字の無い `\\?\` パスはネットワーク上の場所になり得るので拒否する。
 pub(super) fn ensure_local_prefix(prefix: Prefix<'_>) -> Result<(), String> {
     match prefix {
@@ -75,7 +75,7 @@ pub(super) fn ensure_local_prefix(prefix: Prefix<'_>) -> Result<(), String> {
 #[cfg(windows)]
 fn ensure_local_drive(letter: u8) -> Result<(), String> {
     use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
-    /// `Win32_System_WindowsProgramming` feature を足さないため値をここに置く
+    /// `Win32_System_WindowsProgramming` feature を追加しないため値をここに置く
     const DRIVE_REMOTE: u32 = 4;
 
     let wide = to_wide(&format!("{}:\\", char::from(letter)));
@@ -94,7 +94,7 @@ fn ensure_local_drive(_letter: u8) -> Result<(), String> {
     Ok(())
 }
 
-/// Windows はドライブごとに `ensure_local_prefix` で確かめている。Linux は配布対象外で、CI のテストでだけ動く。
+/// Windows はドライブごとに `ensure_local_prefix` で確認している。Linux は配布対象外で、CI のテストでだけ動く。
 #[cfg(not(target_os = "macos"))]
 pub(super) fn ensure_local_volume(_root: &Path) -> Result<(), String> {
     Ok(())

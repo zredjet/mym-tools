@@ -2,13 +2,13 @@
  * 矩形・楕円・線を、描画と同じ形の点の形 (`Subpath[]`) にする (`docs/canvas-editor-design.md` §4.12、§4.16)。
  *
  * 返すもの (座標はどれも、渡した値の座標系のまま):
- * - `rectSubpaths(width, height, radius)`: 箱の左上を原点とする閉じた輪郭 1 本。幅か高さが 0 以下なら空の配列
+ * - `rectSubpaths(width, height, radius)`: ボックスの左上を原点とする閉じた輪郭 1 本。幅か高さが 0 以下なら空の配列
  *   (SVG の `<rect>` と同じく描かない)
  *   - 角丸は SVG の規則 (今の描画は `rx` だけを付ける): rx = min(角丸, width/2)、ry = min(角丸, height/2) の
  *     楕円の 1/4 を 3 次ベジェ 1 本 (κ = `ELLIPSE_KAPPA`) で。rx か ry が 0 なら角丸なし
  *   - 始点と向きは SVG 2 の `rect` の等価なパスと同じ: (rx, 0) から時計回り。角丸なしは (0, 0) から
  *   - 長さ 0 の辺 (角丸が辺の半分ちょうど) は点を重ねず 1 つにまとめる (ハンドルは両方残す)
- * - `ellipseSubpaths(width, height)`: 箱の左上を原点とする閉じた輪郭 1 本。4 本の 3 次ベジェ
+ * - `ellipseSubpaths(width, height)`: ボックスの左上を原点とする閉じた輪郭 1 本。4 本の 3 次ベジェ
  *   (κ = 0.5522847498)。SVG 2 の `ellipse` と同じく (cx + rx, cy) から時計回り。幅か高さが 0 以下なら空の配列
  *   (SVG の `<ellipse>` と同じく描かない)
  * - `lineSubpaths(from, to)`: 開いた輪郭 1 本 (始点から終点)

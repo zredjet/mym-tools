@@ -81,7 +81,7 @@ describe("prepareSvgConversion (§4.17)", () => {
     expect(layer.name).toBe("レイヤー");
     const [rectId, pathId, lineId] = layer.children as [string, string, string];
 
-    // 箱の座標 (viewBox を 200 × 100 へ) → ページ: 元の埋め込み SVG のページの行列
+    // ボックスの座標 (viewBox を 200 × 100 へ) → ページ: 元の埋め込み SVG のページの行列
     const svgPage = multiply(nodePageMatrix(doc, "svg"), scale(2, 1));
     expectSamePointSet(
       getNodeCorners(next, rectId)!,
@@ -90,7 +90,7 @@ describe("prepareSvgConversion (§4.17)", () => {
     );
     const rect = next.nodes[rectId]!;
     expect(rect.type).toBe("rect");
-    // 回転は frame の座標系のまま (frame の 20° はページ上の角度に足される)
+    // 回転は frame の座標系のまま (frame の 20° はページ上の角度に追加される)
     expect(rect.type === "rect" && rect.rotation).toBeCloseTo(30, 9);
 
     const path = next.nodes[pathId] as PathNode;
@@ -136,7 +136,7 @@ describe("prepareSvgConversion (§4.17)", () => {
     });
   });
 
-  it("パスの点の数の上限を超えるなら当てない", () => {
+  it("パスの点の数の上限を超えるなら適用しない", () => {
     const points = Array.from(
       { length: 10_001 },
       (_, i) => `${i % 100} ${Math.floor(i / 100)}`,
@@ -149,7 +149,7 @@ describe("prepareSvgConversion (§4.17)", () => {
     });
   });
 
-  it("入れ子の深さの上限を超えるなら当てない", () => {
+  it("入れ子の深さの上限を超えるなら適用しない", () => {
     let inner = '<rect width="1" height="1"/><rect width="1" height="1"/>';
     for (let i = 0; i < 40; i++) inner = `<g>${inner}<rect width="1" height="1"/></g>`;
     const doc = rotatedDoc(svgOf(inner));
@@ -174,7 +174,7 @@ describe("prepareSvgConversion (§4.17)", () => {
   </g>
  </g>
 </svg>`;
-    // v1 → v2 の変換と同じ: ルートの width / height の箱
+    // v1 → v2 の変換と同じ: ルートの width / height のボックス
     const nodes: CanvasNode[] = [
       createSvg("legacy", { id: "legacy", name: "SVG", width: 640, height: 480 }),
     ];

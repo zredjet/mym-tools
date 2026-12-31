@@ -1,6 +1,6 @@
 /**
  * 第 2 段階 (payload v3) の描画 (§4.3)。回転、線の端・角・破線、パス、ブーリアン。
- * 回転 0 と線の既定値の出力が v2 と同じことは、`buildNodeSvg.test.tsx` (v2 からのテスト) が確かめる。
+ * 回転 0 と線の既定値の出力が v2 と同じことは、`buildNodeSvg.test.tsx` (v2 からのテスト) が確認する。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -65,7 +65,7 @@ function findAll(tree: SvgEl | string, tag: string): SvgEl[] {
 const corner = (x: number, y: number) => ({ x, y, in: null, out: null, mirror: "none" as const });
 
 describe("回転 (§4.3)", () => {
-  it("回転した矩形は自分の要素に rotate(θ cx cy) を付ける (中心は箱の中心、親の座標系)", () => {
+  it("回転した矩形は自分の要素に rotate(θ cx cy) を付ける (中心はボックスの中心、親の座標系)", () => {
     const rect = createRect({ id: "r", x: 10, y: 20, width: 40, height: 30, rotation: 30 });
     expect(build(docOf([rect], ["r"]), "r").attrs).toMatchObject({
       x: 10,
@@ -76,7 +76,7 @@ describe("回転 (§4.3)", () => {
     });
   });
 
-  it("影や不透明度で <g> に包むときは、最も外側の <g> に付ける (影も一緒に回る)", () => {
+  it("影や不透明度で <g> にラップするときは、最も外側の <g> に付ける (影も一緒に回る)", () => {
     const rect = createRect({
       id: "r",
       width: 10,
@@ -118,7 +118,7 @@ describe("回転 (§4.3)", () => {
     expect(findAll(wrapped, "rect").some((rect) => rect.attrs["x"] === 5)).toBe(true);
   });
 
-  it("テキスト、楕円、画像の箱にも同じく付ける。数値は小数第 4 位で丸める", () => {
+  it("テキスト、楕円、画像のボックスにも同じく付ける。数値は小数第 4 位で丸める", () => {
     const text = createText({ id: "t", x: 0, y: 0, width: 33.333333, height: 10, text: "a" });
     const rotated = { ...text, rotation: 12.345678 };
     expect(build(docOf([rotated], ["t"]), "t").attrs["transform"]).toBe(
@@ -188,7 +188,7 @@ describe("線の端・角・破線 (§4.3)", () => {
 describe("パス (§4.3、§4.12)", () => {
   const triangle: Subpath = { closed: true, points: [corner(0, 0), corner(10, 0), corner(5, 8)] };
 
-  it("<path d> 1 つと fill-rule で描く。点には箱の x y だけを足す", () => {
+  it("<path d> 1 つと fill-rule で描く。点にはボックスの x y だけを足す", () => {
     const path = createPath([triangle], {
       id: "p",
       x: 100,
@@ -215,7 +215,7 @@ describe("パス (§4.3、§4.12)", () => {
     const path = createPath([curve], { id: "p", x: 1, y: 2, rotation: 45 });
     const attrs = build(docOf([path], ["p"]), "p").attrs;
     expect(attrs["d"]).toBe("M1 12 C6 2 16 2 21 12");
-    // 箱は曲線の範囲に合わせて作るので、描く位置は渡した点の座標 + (1, 2) のまま
+    // ボックスは曲線の範囲に合わせて作るので、描く位置は渡した点の座標 + (1, 2) のまま
     expect(path.y).toBeCloseTo(4.5, 10);
     expect(attrs["transform"]).toBe(
       `rotate(45 ${path.x + path.width / 2} ${path.y + path.height / 2})`,
@@ -223,7 +223,7 @@ describe("パス (§4.3、§4.12)", () => {
     expect(attrs).toMatchObject({ fill: "none", stroke: "#000000", "fill-rule": "nonzero" });
   });
 
-  it("箱の外に点を渡しても、点は箱に収まり、影のフィルタの範囲が形を囲む", () => {
+  it("ボックスの外に点を渡しても、点はボックスに収まり、影のフィルタの範囲が形を囲む", () => {
     const far: Subpath = {
       closed: true,
       points: [corner(50, 50), corner(150, 50), corner(150, 150), corner(50, 150)],
@@ -252,7 +252,7 @@ describe("パス (§4.3、§4.12)", () => {
     expect(build(docOf([only], ["q"]), "q")).toEqual({ tag: "g", attrs: {}, children: [] });
   });
 
-  it("グラデーションは回転の前の箱へ写し、影はマイターの角の届く所まで範囲を広げる", () => {
+  it("グラデーションは回転の前のボックスへ変換し、影はマイターの角の届く範囲まで範囲を広げる", () => {
     const path = createPath([triangle], {
       id: "p",
       x: 10,
@@ -302,7 +302,7 @@ describe("ブーリアン (§4.3、§4.15.3)", () => {
     });
   });
 
-  it("グラデーションを写す箱は結果の外接矩形", () => {
+  it("グラデーションを変換するボックスは結果の外接矩形", () => {
     operation.result = [{ closed: true, points: [corner(2, 4), corner(12, 4), corner(12, 24)] }];
     const tree = build(
       booleanDoc({

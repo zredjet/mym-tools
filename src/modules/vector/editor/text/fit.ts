@@ -5,7 +5,7 @@
  * 行分割は `layoutText` に任せ、ここでは結果をノードの大きさへ反映するだけにする。
  *
  * 回転したテキスト (§4.11.7): 幅や高さが変わるときは、揃えで保つ辺 (左・中央・右) と上の辺が、親の座標系で
- * 動かないように `x` `y` を決める (回転は箱の中心のまわりなので、大きさが変わると中心が動く)。`x` `y` は丸めない。
+ * 動かないように `x` `y` を決める (回転はボックスの中心のまわりなので、大きさが変わると中心が動く)。`x` `y` は丸めない。
  */
 import { applyToVector, rotate } from "../geometry/matrix";
 import { CANVAS_LIMITS } from "../model/limits";
@@ -71,14 +71,14 @@ function fitPatch(node: CanvasNode, measurer: TextMeasurer): NodePatch | null {
   return { x: clampCoordinate(node.x - shift), width, height };
 }
 
-/** 揃えで保つ辺の、箱の中の x (左は 0、中央は幅の半分、右は幅)。 */
+/** 揃えで保つ辺の、ボックスの中の x (左は 0、中央は幅の半分、右は幅)。 */
 function anchorX(align: TextNode["align"], width: number): number {
   return align === "center" ? width / 2 : align === "right" ? width : 0;
 }
 
 /**
  * 回転したテキストの大きさを変える変更。揃えで保つ辺と上の辺の点 a (自分の座標系) が、親の座標系で
- * 動かないよう (x, y) を決める。点 p は (x, y) + c + R(p − c) (c は箱の中心) に描かれるので、
+ * 動かないよう (x, y) を決める。点 p は (x, y) + c + R(p − c) (c はボックスの中心) に描かれるので、
  * (x′, y′) = (x, y) + c + R(a − c) − c′ − R(a′ − c′)。大きさが変わらなければ null。
  */
 function rotatedFitPatch(node: TextNode, width: number, height: number): NodePatch | null {

@@ -8,9 +8,9 @@
  *   点の編集中のパス (`editingPathId`) は、枠もハンドルも出さない (輪郭と点はツールの重ね描きが描く。§4.13)
  * - 範囲選択の矩形とスマートガイド (`overlayState.ts`)
  *
- * 回転 (§4.11.3): 1 個だけ選んだ、ページ上の角度が 0 でない箱を持つノードは、回転した箱に沿った枠とハンドル
+ * 回転 (§4.11.3): 1 個だけ選んだ、ページ上の角度が 0 でないボックスを持つノードは、回転したボックスに沿った枠とハンドル
  * (`selectionBox.ts`)。複数選択・group・ブーリアン・線は軸に平行な外接矩形。ノードの枠 (ホバーと選択) は
- * ページ上の見た目どおり (回転した箱、パスとブーリアンは形の輪郭、回転した frame の中も)。
+ * ページ上の見た目どおり (回転したボックス、パスとブーリアンは形の輪郭、回転した frame の中も)。
  * 回転のドラッグの角度は、画面座標の層に `SelectionScreenLabels` が描く (`OverlayLayer` が置く)。
  *
  * 線の太さは `OVERLAY_LINE` で倍率に関係なく一定、ハンドルの大きさは `useScreenUnit()` で画面 px にする。
@@ -82,7 +82,7 @@ function outlineOf(doc: CanvasDocument, id: NodeId): Outline | null {
   }
   const kind = node.type === "ellipse" ? "ellipse" : "rect";
   if (node.rotation !== 0 || !isTranslation(space))
-    // 回転した箱 (ノードの座標系の箱にページへの行列を掛ける)
+    // 回転したボックス (ノードの座標系のボックスにページへの行列を掛ける)
     return {
       kind,
       rect: { x: 0, y: 0, width: node.width, height: node.height },

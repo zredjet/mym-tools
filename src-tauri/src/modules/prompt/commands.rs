@@ -1,6 +1,6 @@
 //! M-Prompt の Tauri コマンド (`module-contract.md` §12.1)。
 //!
-//! - `prompt_render_template`: 本文と変数マップを受け、`{{name}}` を変数値で差し込んだ
+//! - `prompt_render_template`: 本文と変数マップを受け、`{{name}}` を変数値で挿入した
 //!   完成プロンプトを返す。pure function (state 不要、副作用なし)
 
 use std::collections::HashMap;
@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use crate::error::AppError;
 use crate::modules::prompt::template::render_template;
 
-/// プロンプト本文の `{{name}}` 変数を差し込んだ結果文字列を返す
+/// プロンプト本文の `{{name}}` 変数を挿入した結果文字列を返す
 /// (`module-contract.md` §12.1 / `data-model.md` §10.1)。
 ///
 /// pure function: 同じ `body` + `variables` から常に同じ結果を返す。エラー経路は無く

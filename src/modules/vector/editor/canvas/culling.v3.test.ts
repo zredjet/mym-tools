@@ -48,7 +48,7 @@ describe("回転した描く範囲 (§4.11.1)", () => {
     ).toEqual(["r"]);
   });
 
-  it("回した楕円は形の範囲 (箱の隅を囲まない)、線の太さの半分を足す", () => {
+  it("回した楕円は形の範囲 (ボックスの隅を囲まない)、線の太さの半分を足す", () => {
     const doc = docOf(
       [
         createEllipse({
@@ -108,7 +108,7 @@ describe("回転した描く範囲 (§4.11.1)", () => {
     closeRect(renderBounds(doc, "f", measurer), { x: 150, y: 50, width: 100, height: 200 });
   });
 
-  it("ブーリアンは結果の形に自分の線を足す", () => {
+  it("ブーリアンは結果の形に自分の線を追加する", () => {
     const doc = docOf(
       [
         createBoolean("intersect", ["a", "b"], {

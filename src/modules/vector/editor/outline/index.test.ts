@@ -23,7 +23,7 @@ import {
 import { compareStrokeOnGrid } from "./testing";
 
 /**
- * 格子で結果を確かめるテストは重く、CI の遅い機械や負荷の高い手元では既定の 5 秒を超えることがある
+ * 格子で結果を確認するテストは重く、CI の遅い機械や負荷の高い手元では既定の 5 秒を超えることがある
  * (`canvas-stage2` の CI で時間切れになった)。速さは `performance.test.ts` が見るので、ここは時間切れだけを延ばす
  */
 const HEAVY_TIMEOUT_MS = 30_000;
@@ -37,7 +37,7 @@ function stroke(
   return { width, cap, join, dash };
 }
 
-/** 結果を参照と格子で比べ、違いがないこと・巻き数が 0 か 1 であることを確かめる。 */
+/** 結果を参照と格子で比べ、違いがないこと・巻き数が 0 か 1 であることを確認する。 */
 function expectMatches(subpaths: Subpath[], s: StrokeShape, steps = 72): Subpath[] {
   const result = outlineStroke(subpaths, s);
   expect(result).not.toBeNull();
@@ -161,7 +161,7 @@ describe("outlineStroke: 曲線", { timeout: HEAVY_TIMEOUT_MS }, () => {
     expectMatches(ellipse(50, 50, 60, 20), stroke(10, "butt", "round"));
   });
 
-  it("曲率半径が太さの半分より小さい所 (小さい円は塗りつぶした円になる)", () => {
+  it("曲率半径が太さの半分より小さい部分 (小さい円は塗りつぶした円になる)", () => {
     const r = expectMatches(ellipse(50, 50, 3), stroke(10));
     expect(r.length).toBe(1);
     expect(windingNumber(r, { x: 50, y: 50 })).toBe(1);
@@ -190,7 +190,7 @@ describe("outlineStroke: 曲線", { timeout: HEAVY_TIMEOUT_MS }, () => {
     for (const join of JOINS) expectMatches(hook, stroke(16, "round", join));
   });
 
-  it("ほぼ尖った所 (ごく小さく折り返す曲線) は、折り返しの丸い扇になる", () => {
+  it("ほぼ尖った箇所 (ごく小さく折り返す曲線) は、折り返しの丸い扇になる", () => {
     // レビューの再現: (0,0) c1 (60,60) c2 (dx,60) → (60,0)。dx が 0 に近いと t = 0.5 でほぼ尖る
     for (const dx of [-2, -0.5, -0.1, -0.01, 0.01, 0.1, 0.5, 2])
       for (const cap of CAPS) {
@@ -340,7 +340,7 @@ describe("outlineStroke: 破線", { timeout: HEAVY_TIMEOUT_MS }, () => {
     expect(windingNumber(r, { x: -3.5, y: -3.5 })).toBe(0);
     expect(windingNumber(r, { x: 2, y: -3 })).toBe(1);
     expect(windingNumber(r, { x: -3, y: 2 })).toBe(1);
-    // 40 × 40、太さ 10、[45, 5] (レビューの再現): 始点の角に 5 × 5 のマイターの四角を足さない
+    // 40 × 40、太さ 10、[45, 5] (レビューの再現): 始点の角に 5 × 5 のマイターの四角を追加しない
     const sq = expectMatches(rect(0, 0, 40, 40), stroke(10, "butt", "miter", [45, 5]));
     expect(windingNumber(sq, { x: -2.5, y: -2.5 })).toBe(0);
     // 閉じた三角形と [70, 10] も同じ
@@ -486,7 +486,7 @@ describe("outlineStroke: 乱れた形と座標", { timeout: HEAVY_TIMEOUT_MS }, 
     for (const join of JOINS) expectMatches(shape, stroke(7, "butt", join));
   });
 
-  it("大きな座標 (1e5 の所)", () => {
+  it("大きな座標 (1e5 の位置)", () => {
     const far = translateSubpaths(rect(0, 0, 100, 60, 10), 1e5, -1e5);
     expectMatches(far, stroke(4, "round", "round", [20, 7]));
   });

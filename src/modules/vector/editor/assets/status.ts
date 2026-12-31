@@ -1,11 +1,11 @@
 /**
- * 取込の状態 (取込中か、利用者に示す知らせ)。文書にも store にも入れない (履歴や未保存の判定に関係しない)。
+ * 取込の状態 (取込中か、利用者に示す通知)。文書にも store にも入れない (履歴や未保存の判定に関係しない)。
  * ツールバーの「画像」のボタンと `ImportNotice` が `useSyncExternalStore` で購読する。
  */
 import { useSyncExternalStore } from "react";
 
 export interface ImportNoticeState {
-  /** `error` は取り込まなかった理由、`info` は取り込んだときの知らせ (draw.io の SVG の変換など) */
+  /** `error` は取り込まなかった理由、`info` は取り込んだときの通知 (draw.io の SVG の変換など) */
   tone: "error" | "info";
   message: string;
 }

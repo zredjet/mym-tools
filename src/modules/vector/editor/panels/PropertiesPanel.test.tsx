@@ -16,7 +16,7 @@ import { PropertiesPanel } from "./PropertiesPanel";
 const state = () => editorStore.getState();
 const node = (id: string) => getNode(state().doc, id) as CanvasNode & Record<string, unknown>;
 const section = (name: string) => screen.getByRole("region", { name });
-// 書き出しの節は選択に関係なく常に末尾に出る (中身は `sections/ExportSection.test.tsx` で確かめる)
+// 書き出しの節は選択に関係なく常に末尾に出る (内容は `sections/ExportSection.test.tsx` で確認する)
 const sectionNames = () =>
   screen
     .queryAllByRole("region")
@@ -147,7 +147,7 @@ describe("数値の入力欄", () => {
     expect(node("r1").x).toBe(1);
   });
 
-  it("値の違う欄は「混在」と出し、入力するとすべてに当てる", () => {
+  it("値の違う欄は「混在」と出し、入力するとすべてに適用する", () => {
     render(<PropertiesPanel />);
     select("r1", "r3");
     const x = field("X 座標");
@@ -176,7 +176,7 @@ describe("数値の入力欄", () => {
 });
 
 describe("塗り", () => {
-  it("種類を切り替え、停止点を足して消す", () => {
+  it("種類を切り替え、停止点を追加して消す", () => {
     render(<PropertiesPanel />);
     select("r0");
     const fill = section("塗り");
@@ -217,7 +217,7 @@ describe("塗り", () => {
     expect(node("r0").fill).toEqual({ type: "solid", color: "#AABBCC", opacity: 1 });
   });
 
-  it("塗りが違えば混在と出し、種類の切替はそれぞれに当てる", () => {
+  it("塗りが違えば混在と出し、種類の切替はそれぞれに適用する", () => {
     act(() =>
       state().apply((doc) =>
         updateNodes(doc, ["r1"], { fill: { type: "solid", color: "#FF0000", opacity: 1 } }),
@@ -235,7 +235,7 @@ describe("塗り", () => {
 });
 
 describe("線と影", () => {
-  it("線を足し、線のノードを除いて線なしにする", () => {
+  it("線を追加し、線のノードを除いて線なしにする", () => {
     render(<PropertiesPanel />);
     select("r1", "l1");
     const stroke = section("線");
@@ -258,7 +258,7 @@ describe("線と影", () => {
     expect(node("l1").stroke).toMatchObject({ width: 3 });
   });
 
-  it("影を入にすると既定の影、欄は影のあるノードに当てる", () => {
+  it("影を入にすると既定の影、欄は影のあるノードに適用する", () => {
     render(<PropertiesPanel />);
     select("r0");
     fireEvent.click(screen.getByRole("checkbox", { name: "ドロップシャドウ" }));
@@ -325,7 +325,7 @@ describe("確定の対象 (§5.3 入力欄の確定の規則)", () => {
     expect(state().revision).toBe(0);
   });
 
-  it("打ってから選択が変わっても、入力を始めた時点のノードに当てる", () => {
+  it("打ってから選択が変わっても、入力を始めた時点のノードに適用する", () => {
     render(<PropertiesPanel />);
     select("r1");
     const x = field("X 座標");
@@ -362,7 +362,7 @@ describe("確定の対象 (§5.3 入力欄の確定の規則)", () => {
     expect(getNode(state().doc, "r1")).toBeUndefined();
   });
 
-  it("一部が消えていたら、残っているノードにだけ当てる", () => {
+  it("一部が消えていたら、残っているノードにだけ適用する", () => {
     render(<PropertiesPanel />);
     select("r1", "r3");
     const x = field("X 座標");
@@ -384,7 +384,7 @@ describe("確定の対象 (§5.3 入力欄の確定の規則)", () => {
     expect(node("r1").opacity).toBe(0.4);
   });
 
-  it("色の文字欄も入力を始めた時点のノードに当て、打っていなければ何もしない", () => {
+  it("色の文字欄も入力を始めた時点のノードに適用し、打っていなければ何もしない", () => {
     render(<PropertiesPanel />);
     select("r0");
     let color = field("塗りの色");
@@ -505,7 +505,7 @@ describe("停止点の削除", () => {
 });
 
 describe("整列の範囲", () => {
-  it("親の座標系が違うノードをそろえて上限を超えるなら当てない", () => {
+  it("親の座標系が違うノードをそろえて上限を超えるなら適用しない", () => {
     act(() =>
       state().apply((doc) =>
         updateNodes(updateNodes(doc, ["f"], { x: 900000 }), ["r0"], { x: -900000 }),

@@ -12,7 +12,7 @@ import { MIXED, type Mixed } from "./values";
 interface DashSession {
   targets: readonly NodeId[];
   onCommit(dash: number[], targets: readonly NodeId[]): void;
-  /** 入力を始めた時点に出ていた文字列。「混在」なら null (空の入力も実線として当てる) */
+  /** 入力を始めた時点に出ていた文字列。「混在」なら null (空の入力も実線として適用する) */
   initial: string | null;
   text: string;
 }
@@ -29,9 +29,9 @@ function commitDashSession(session: DashSession | null): void {
 
 /**
  * 破線の欄 (§5.3)。数値をスペースかカンマで区切って入れる (例 `4 2`)。空は実線。
- * 確定の規則は `NumberField` と同じ: Enter かフォーカスが外れたときに、入力を始めた時点の対象へ当てる
- * (履歴 1 件)。Esc で取り消す。§3.5 の規則と上限に合わない入力は当てず、打っている間は欄を赤くする。
- * 「混在」のときは、打ってから空にして確定しても実線として当てる (全部を実線にそろえられるように)。
+ * 確定の規則は `NumberField` と同じ: Enter かフォーカスが外れたときに、入力を始めた時点の対象へ適用する
+ * (履歴 1 件)。Esc で取り消す。§3.5 の規則と上限に合わない入力は適用せず、打っている間は欄を赤くする。
+ * 「混在」のときは、打ってから空にして確定しても実線として適用する (全部を実線にそろえられるように)。
  */
 export function DashField({
   ariaLabel,

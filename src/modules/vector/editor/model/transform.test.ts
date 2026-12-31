@@ -155,7 +155,7 @@ describe("プロパティの更新", () => {
     );
   });
 
-  it("そのノードにないフィールドは足さない", () => {
+  it("そのノードにないフィールドは追加しない", () => {
     const doc = frozen();
     const next = updateNodes(doc, ["r1", "l1", "grp"], { radius: 2, opacity: 0.5 });
     expect(next.nodes["r1"]).toMatchObject({ radius: 2, opacity: 0.5 });
@@ -225,7 +225,7 @@ describe("拡大縮小の境界 (レビューの指摘)", () => {
     expect(next.nodes["t"]).toMatchObject({ height: 40, sizing: "fixed" });
   });
 
-  it("中身が変わらないリサイズは引数の文書を返す (線と -0 を含む)", () => {
+  it("内容が変わらないリサイズは引数の文書を返す (線と -0 を含む)", () => {
     const doc = frozen();
     // 線: 丸めると元と同じ
     const line = getPageBounds(doc, "l1")!;
@@ -278,7 +278,7 @@ describe("拡大縮小の境界 (レビューの指摘)", () => {
 });
 
 describe("線の stroke (レビューの指摘)", () => {
-  it("混在選択に stroke: null を当てても、線の stroke は残る", () => {
+  it("混在選択に stroke: null を適用しても、線の stroke は残る", () => {
     const doc = deepFreeze(updateNode(sampleDocument(), "r1", { stroke: createStroke("#FF0000") }));
     const next = updateNodes(doc, ["r1", "l1"], { stroke: null });
     expect(next.nodes["r1"]).toMatchObject({ stroke: null });

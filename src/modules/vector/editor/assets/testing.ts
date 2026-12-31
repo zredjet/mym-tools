@@ -1,7 +1,7 @@
 /** 取込のテスト用のデータ。 */
 import type { ImageAsset, SvgAsset } from "../model/types";
 
-/** 先頭 24 バイトが正しい PNG (IHDR の幅と高さを持つ) の base64。中身は描画できない。 */
+/** 先頭 24 バイトが正しい PNG (IHDR の幅と高さを持つ) の base64。内容は描画できない。 */
 export function pngBase64(width: number, height: number, seed = 0): string {
   const u32 = (v: number) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
   const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

@@ -52,20 +52,20 @@ describe("svgElToString", () => {
     });
   });
 
-  it("差し込み位置は文字列に出さない", () => {
+  it("挿入位置は文字列に出さない", () => {
     expect(svgElToString(el("g", {}, [el(CHILDREN_SLOT)]))).toBe("<g></g>");
   });
 });
 
 describe("fillSlot", () => {
-  it("差し込み位置を子で置き換え、元の木は変えない", () => {
+  it("挿入位置を子で置き換え、元の木は変えない", () => {
     const shell = el("g", {}, [el("rect"), el("g", { transform: "t" }, [el(CHILDREN_SLOT)])]);
     const filled = fillSlot(shell, [el("circle"), el("line")]);
     expect(svgElToString(filled)).toBe('<g><rect/><g transform="t"><circle/><line/></g></g>');
     expect(svgElToString(shell)).toBe('<g><rect/><g transform="t"></g></g>');
   });
 
-  it("差し込み位置がなければ同じオブジェクト", () => {
+  it("挿入位置がなければ同じオブジェクト", () => {
     const tree = el("g", {}, [el("rect")]);
     expect(fillSlot(tree, [el("circle")])).toBe(tree);
   });
@@ -80,7 +80,7 @@ describe("svgElToReact", () => {
     expect(reactAttrName("gradientTransform")).toBe("gradientTransform");
   });
 
-  it("差し込み位置に slot を置き、React がエスケープする", () => {
+  it("挿入位置に slot を置き、React がエスケープする", () => {
     const tree = el("g", { "fill-opacity": 0.5 }, [el("text", {}, ["<&>"]), el(CHILDREN_SLOT)]);
     const markup = renderToStaticMarkup(
       <svg>{svgElToReact(tree, { slot: <rect data-x="1" /> })}</svg>,

@@ -860,7 +860,7 @@ mod tests {
     #[test]
     fn rejects_xref_stream_with_huge_field_width_without_aborting() {
         // lopdf 0.44 はこの幅で領域を確保しようとしてプロセスごと abort した (パニックではないため
-        // テストハーネスも終了する)。0.45 で幅が 8 以下に制限された。このテストは版の更新と同じ
+        // テストハーネスも終了する)。0.45 で幅が 8 以下に制限された。このテストはバージョンの更新と同じ
         // commit に置く。2^40 は issue の再現値、i64::MAX はどの OS でも確保に失敗する値。
         let directory = tempfile::tempdir().unwrap();
         let valid = save_document(directory.path(), "valid.pdf", sample_document(&[400]));

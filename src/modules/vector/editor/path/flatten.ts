@@ -3,10 +3,10 @@
  *
  * - `flattenTargets(doc, ids)`: 変換の対象 (祖先も選ばれているノードを除き、重なり順)。対象にできない選択
  *   (テキスト・画像・埋め込み SVG・frame・group を含む、複数で親が違う、パス 1 個だけ) なら、その理由
- * - `flattenNodes(doc, ids, newId)`: 変換した文書と、選び直す ID。当てられなければ理由
+ * - `flattenNodes(doc, ids, newId)`: 変換した文書と、選び直す ID。適用できなければ理由
  *
  * 1 個 (§4.16):
- * - 矩形・楕円は §4.12 の点の形 (`rectSubpaths` / `ellipseSubpaths`) を、同じ箱・同じ回転のパスにする。
+ * - 矩形・楕円は §4.12 の点の形 (`rectSubpaths` / `ellipseSubpaths`) を、同じボックス・同じ回転のパスにする。
  *   始点と向きは描画と同じなので、破線の位置も変わらない。線は塗りなしの開いた輪郭 1 本 (回転 0)。
  *   ブーリアンは結果の形 (`getBooleanResult`、回転 0)。パスは何もしない
  * - 名前・表示・ロック・不透明度・塗り・線・影を引き継ぎ、ID も同じにする (選択とレイヤーの行が続く)。
@@ -16,14 +16,14 @@
  * - 1 つのパスにまとめ、選択の中で最も前面のものの位置に置く。最背面のノードの名前・不透明度・塗り・線・影を
  *   引き継ぐ (表示、ロックなし)。回転は点に焼き込んで回転 0 にする
  * - 輪郭は重なり順に並べる。塗りのある形は `booleanOperation("union", [その形])` で向きをそろえた輪郭にして
- *   (`nonzero` で塗っても重なった所が穴にならない)、塗りのない形は輪郭をそのまま並べる。ブーリアンの結果は
+ *   (`nonzero` で塗っても重なった部分が穴にならない)、塗りのない形は輪郭をそのまま並べる。ブーリアンの結果は
  *   もとから向きがそろっている。面積のない塗りのある形 (合体が空) は輪郭をそのまま使う
  * - ブーリアンの子をまとめるときは、塗りに関係なくどの子も自分の塗りの規則で合体して向きをそろえる (子は
  *   塗りのある面として演算に数えられる。§4.15.2)。面積のない子は落とす
  * - 非表示のノードはまとめに入れず、元の場所にそのまま残す (見えるようにせず、ブーリアンの演算にも数えさせない)。
- *   選んだノードがすべて非表示なら当てない
+ *   選んだノードがすべて非表示なら適用しない
  *
- * 当てないとき (理由を返す): ブーリアンの結果が求められない、合体が求められない形がある、形が 1 つもない
+ * 適用しないとき (理由を返す): ブーリアンの結果が求められない、合体が求められない形がある、形が 1 つもない
  * (大きさ 0、ブーリアンの結果が空)、結果が §3.5 の上限 (座標、大きさ、輪郭・点の数) を超える。
  */
 import { booleanOperation } from "../boolean/index";
@@ -155,7 +155,7 @@ function flattenOne(doc: CanvasDocument, node: FlattenableNode): PathNode | Flat
     ...lookOf(node),
   };
   if (node.type === "rect" || node.type === "ellipse") {
-    // 箱と回転はそのまま。点は自分の座標系 (箱の左上が原点) で、範囲は箱にぴったり合う
+    // ボックスと回転はそのまま。点は自分の座標系 (ボックスの左上が原点) で、範囲はボックスにぴったり合う
     const subpaths =
       node.type === "rect"
         ? rectSubpaths(node.width, node.height, node.radius)
@@ -219,7 +219,7 @@ function mergedSubpaths(
 
 /**
  * 選んだノードをパスに変換する (§4.16)。`newId` は複数をまとめるときの新しいパスの ID
- * (1 個のときは元の ID のまま)。当てられなければ理由を返す (文書は変えない)。
+ * (1 個のときは元の ID のまま)。適用できなければ理由を返す (文書は変えない)。
  */
 export function flattenNodes(
   doc: CanvasDocument,
@@ -243,7 +243,7 @@ export function flattenNodes(
   } else {
     if (getNode(doc, newId) !== undefined) return { ok: false, reason: "unsupported" };
     // 非表示のノードはまとめに入れず、元の場所にそのまま残す (見えるようにしない。ブーリアンの中では演算に
-    // 数えられるようにしない)。全部が非表示なら当てない
+    // 数えられるようにしない)。全部が非表示なら適用しない
     const merging = nodes.filter((node) => node.visible);
     if (merging.length === 0) return { ok: false, reason: "allHidden" };
     const parentNode = parent.kind === "node" ? getNode(doc, parent.id) : undefined;

@@ -6,7 +6,7 @@
 shotq --quality=70-85 --speed 11 IN.png -o OUT.png
 ```
 
-と同じバイト列を出すことを確かめる。`commands.rs` のテスト `contract_matches_the_shotq_cli` が、
+と同じバイト列を出すことを確認する。`commands.rs` のテスト `contract_matches_the_shotq_cli` が、
 ここにある PNG を最適化し、出力の SHA-256 と結果を `expected.txt` と比べる。
 
 ## ファイル

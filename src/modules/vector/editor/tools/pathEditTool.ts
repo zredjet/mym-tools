@@ -4,11 +4,11 @@
  *
  * ポインター:
  * - ハンドルの先のドラッグで曲線を変える (`mirror` の連動。Alt で `none`)
- * - 点を押すと選ぶ (Shift で足す・外す)。選んだ点のドラッグで動かす (§4.6 のスナップの候補に、同じパスの
- *   ほかの点を足す。Shift で水平・垂直)。Cmd/Ctrl を押しながらのドラッグはハンドルを引き出す
- * - 点のダブルクリックで角と滑らかを切り替える。線分のダブルクリックで点を足す。線分を押すと両端の点を選ぶ
- * - 何もない場所からのドラッグで範囲選択 (Shift で足す)。動かさずに離したら、パスの上なら点の選択を外し、
- *   パスの外なら編集を終えて、押した所のノード (なければ何も) を選ぶ
+ * - 点を押すと選ぶ (Shift で追加する・外す)。選んだ点のドラッグで動かす (§4.6 のスナップの候補に、同じパスの
+ *   ほかの点を追加する。Shift で水平・垂直)。Cmd/Ctrl を押しながらのドラッグはハンドルを引き出す
+ * - 点のダブルクリックで角と滑らかを切り替える。線分のダブルクリックで点を追加する。線分を押すと両端の点を選ぶ
+ * - 何もない場所からのドラッグで範囲選択 (Shift で追加する)。動かさずに離したら、パスの上なら点の選択を外し、
+ *   パスの外なら編集を終えて、押した位置のノード (なければ何も) を選ぶ
  *
  * キー (ショートカットより先に受ける。§4.4):
  * - Enter / Esc で編集を終える。Delete / Backspace で選んだ点を消す。矢印で 1 px、Shift で 10 px
@@ -18,7 +18,7 @@
  *
  * 操作 1 回が履歴 1 件。ドラッグは `beginGesture` / `updateGesture` / `commitGesture` を自分で開いて閉じ、
  * Esc とフォーカス喪失 (`onCancel`) で自分のジェスチャーだけを取り消す (§4.4)。形を変えたら同じ変更の中で
- * `fitPathNodes` を通し (`withSubpaths`)、§3.5 の上限を超える結果は当てない。
+ * `fitPathNodes` を通し (`withSubpaths`)、§3.5 の上限を超える結果は適用しない。
  */
 import {
   alignedGuides,
@@ -117,7 +117,7 @@ interface HandleDrag {
   ref: PointRef;
   side: HandleSide;
   at: Point;
-  /** ハンドルの先と押した位置の差 (押した所からずれずに動かす) */
+  /** ハンドルの先と押した位置の差 (押した位置からずれずに動かす) */
   offset: Point;
 }
 
@@ -170,7 +170,7 @@ function editing(state: EditorStore): { id: NodeId; geometry: PageGeometry } | n
   return geometry ? { id, geometry } : null;
 }
 
-/** 形を変える。範囲を超えるなら当てない。変えたら点の選択を `refs` で覚え直す。 */
+/** 形を変える。範囲を超えるなら適用しない。変えたら点の選択を `refs` で覚え直す。 */
 export function applyShape(
   store: Store,
   id: NodeId,
@@ -193,7 +193,7 @@ function ownGestureOpen(store: Store): boolean {
   return ownsGesture && store.getState().gestureActive;
 }
 
-/** 吸着の候補: §4.6 と同じ (兄弟と座標系の frame、ガイド線) に、同じパスの動かさない点を足す。 */
+/** 吸着の候補: §4.6 と同じ (兄弟と座標系の frame、ガイド線) に、同じパスの動かさない点を追加する。 */
 function pointSnapTargets(
   state: EditorStore,
   geometry: PageGeometry,
@@ -323,7 +323,7 @@ function onPointerDown(event: CanvasPointerEvent, ctx: ToolContext): void {
   const segment = hitSegment(geometry, event.page, zoom);
   if (segment) {
     if (double && !event.shift) {
-      // 点を足す (曲線の形を変えずに分ける)
+      // 点を追加する (曲線の形を変えずに分ける)
       const inserted = insertPoint(subpaths, segment);
       if (inserted)
         applyShape(store, id, (_node, doc) => withSubpaths(doc, id, inserted.subpaths, true), [
@@ -338,8 +338,8 @@ function onPointerDown(event: CanvasPointerEvent, ctx: ToolContext): void {
     return;
   }
 
-  // 4. 何もない場所。範囲選択 (Shift なら足す)。動かさずに離したら、パスの上なら点の選択を外し、
-  //    パスの外なら編集を終えて押した所のノードを選ぶ
+  // 4. 何もない場所。範囲選択 (Shift なら追加する)。動かさずに離したら、パスの上なら点の選択を外し、
+  //    パスの外なら編集を終えて押した位置のノードを選ぶ
   const hits = hitTestPath(state.doc, state.pageId, event.page, zoom, state.scopeId);
   const onPath = hits?.includes(id) ?? false;
   if (!event.shift) select([]);

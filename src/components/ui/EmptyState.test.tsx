@@ -13,12 +13,12 @@ describe("EmptyState", () => {
       <EmptyState
         icon="📝"
         title="まだプロンプトがありません"
-        description="変数差し込みで再利用できます"
+        description="変数の埋め込みで再利用できます"
         actions={<button>新規</button>}
       />,
     );
     expect(screen.getByRole("heading", { name: "まだプロンプトがありません" })).toBeInTheDocument();
-    expect(screen.getByText("変数差し込みで再利用できます")).toBeInTheDocument();
+    expect(screen.getByText("変数の埋め込みで再利用できます")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "新規" })).toBeInTheDocument();
   });
 

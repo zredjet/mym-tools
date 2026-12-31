@@ -2,7 +2,7 @@
  * 表示の操作 (ズームイン / アウト、100%、全体を表示、選択範囲を表示)。
  * ショートカット (`shortcuts.ts`) とツールバーの倍率のメニューから呼ぶ。
  *
- * キャンバスの大きさは `CanvasView` が `setCanvasViewSize` で知らせる (エディタは同時に 1 つだけ)。
+ * キャンバスの大きさは `CanvasView` が `setCanvasViewSize` で通知する (エディタは同時に 1 つだけ)。
  */
 import type { StoreApi } from "zustand";
 import { getSelectionBounds } from "../model/geometry";

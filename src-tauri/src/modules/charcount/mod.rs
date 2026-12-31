@@ -10,7 +10,7 @@ impl ModuleBackend for CharCountModule {
 }
 
 /// フロントの Shift_JIS バイト数表 (`src/modules/charcount/sjisTable.json`) が
-/// encoding_rs の Shift_JIS encoder と一致することを確かめる。
+/// encoding_rs の Shift_JIS encoder と一致することを確認する。
 ///
 /// 表を作り直すときは `MYM_REGENERATE_SJIS_TABLE=1 cargo test sjis_table` で書き出す。
 #[cfg(test)]

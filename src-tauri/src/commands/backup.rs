@@ -97,10 +97,10 @@ pub struct RestoreOutcome {
 /// 1. 整合性検証 (`verify_integrity`)
 /// 2. **pre-restore バックアップ取得** (失敗したら restore 中止)
 /// 3. アクティブ DB に書き戻し (`restore_from`)
-/// 4. 戻した DB に、payload の版が古い行があり、その引き上げの前のバックアップの記録が無ければ、
+/// 4. 戻した DB に、payload のバージョンが古い行があり、その引き上げの前のバックアップの記録が無ければ、
 ///    起動時と同じく `pre-payload-<module_id>-v<N>` を取る (ADR-0027)。画面は再起動を促すだけで
 ///    読み込み直して使い続けられるので、次の起動を待たずにここで取る。DB はもう戻してあるので、
-///    取れなくてもリストアは成功として返し、理由を `RestoreOutcome` で知らせる (記録は付かないので、
+///    取れなくてもリストアは成功として返し、理由を `RestoreOutcome` で通知する (記録は付かないので、
 ///    次の起動でもう一度取りにいく)
 ///
 /// 完了後の **アプリ再起動はユーザーに促す** (`data-model.md` §13.6 step 7)。
@@ -162,8 +162,8 @@ mod tests {
     use crate::storage::SqliteStorage;
     use serde_json::json;
 
-    /// 版 `version` の引き上げの前のバックアップの数。版は vector の版の定数か、版が 3 のときの経路を
-    /// 確かめる 3 (`versions()`)。
+    /// バージョン `version` の引き上げの前のバックアップの数。バージョンは vector のバージョンの定数か、バージョンが 3 のときの経路を
+    /// 確認する 3 (`versions()`)。
     fn pre_payload_count(root: &Path, version: u32) -> usize {
         let prefix = format!("{}-", pre_payload_prefix(version));
         std::fs::read_dir(root.join("pre-op"))
@@ -182,7 +182,7 @@ mod tests {
         storage: Arc<dyn StorageService>,
         backup: LocalBackupService,
         modules: Vec<Arc<dyn ModuleBackend>>,
-        /// 記録の無い (切替前の版で取った) バックアップの代わり。v1 の作品が 1 つある
+        /// 記録の無い (切替前のバージョンで取った) バックアップの代わり。v1 の作品が 1 つある
         old_backup: std::path::PathBuf,
         version: u32,
     }
@@ -199,7 +199,7 @@ mod tests {
             .create_item("vector", &project.id, "古い作品", &[], 1, &v1, "古い作品")
             .unwrap();
         let old_backup = backup.take(BackupKind::Manual).unwrap().path;
-        // 新しい版での起動の後 (記録が付いている)
+        // 新しいバージョンでの起動の後 (記録が付いている)
         let modules = module_backends_at(version);
         crate::take_payload_upgrade_backups_with(storage.as_ref(), &backup, &modules).unwrap();
         assert_eq!(pre_payload_count(&root, version), 1);
@@ -231,7 +231,7 @@ mod tests {
         }
     }
 
-    /// 引き上げの前のバックアップを取れなくても、リストアは成功として返し、理由を知らせる。
+    /// 引き上げの前のバックアップを取れなくても、リストアは成功として返し、理由を通知する。
     /// 記録は付かないので、次の起動でもう一度取りにいく。
     #[test]
     fn restore_succeeds_even_if_the_payload_backup_fails() {
@@ -277,7 +277,7 @@ mod tests {
         )
         .unwrap();
         assert!(outcome.payload_backup_error.unwrap().contains("disk full"));
-        // DB は戻した中身。記録は付かない
+        // DB は戻した内容。記録は付かない
         assert_eq!(
             f.storage.payload_upgrade_backup_version("vector").unwrap(),
             0

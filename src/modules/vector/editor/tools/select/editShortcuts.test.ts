@@ -1,5 +1,5 @@
 /**
- * `canvas/shortcuts.ts` の「編集」の節 (このセッションが足したもの) の検査。
+ * `canvas/shortcuts.ts` の「編集」の節 (このセッションが追加したもの) の検査。
  */
 import { describe, expect, it } from "vitest";
 import type { KeyInput } from "../../canvas/input";

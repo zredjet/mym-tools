@@ -49,7 +49,7 @@ function only<T extends CanvasNode["type"]>(
 const pathFrom = (d: string, m: Matrix) => transformSubpaths(parsePathData(d).subpaths, m);
 
 describe("convertSvg: パス (§4.17)", () => {
-  it("アイコンの path (円弧を含む) を viewBox から箱への変換を掛けた点にする", () => {
+  it("アイコンの path (円弧を含む) を viewBox からボックスへの変換を掛けた点にする", () => {
     const d = "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 6v6l4 2";
     const svg = svgOf(
       `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -74,7 +74,7 @@ describe("convertSvg: パス (§4.17)", () => {
     expect(dropped).toEqual([]);
   });
 
-  it("縦横比の違う箱では縦横別々に引き伸ばす (preserveAspectRatio は見ない)", () => {
+  it("縦横比の違うボックスでは縦横別々に引き伸ばす (preserveAspectRatio は見ない)", () => {
     const d = "M0 0L10 0L10 10Z";
     const svg = svgOf(
       `<path d="${d}"/>`,
@@ -157,7 +157,7 @@ describe("convertSvg: パス (§4.17)", () => {
 });
 
 describe("convertSvg: 矩形・楕円・線", () => {
-  it("矩形は箱に、回転は rotation に (中心のまわり)", () => {
+  it("矩形はボックスに、回転は rotation に (中心のまわり)", () => {
     const svg = svgOf(
       '<g transform="translate(10 20)"><rect transform="rotate(90)" x="0" y="0" width="10" height="5" rx="2" fill="#ff0000"/></g>',
     );
@@ -171,7 +171,7 @@ describe("convertSvg: 矩形・楕円・線", () => {
     expect(rect.fill).toEqual({ type: "solid", color: "#FF0000", opacity: 1 });
   });
 
-  it("縦横の拡大と回転 (回転が外) は箱で、拡大が外 (傾斜になる) ならパス", () => {
+  it("縦横の拡大と回転 (回転が外) はボックスで、拡大が外 (傾斜になる) ならパス", () => {
     const outer = svgOf('<rect transform="rotate(30) scale(2 1)" width="10" height="10"/>');
     const rect = only(convertOk(outer).leaves, "rect");
     expect([rect.width, rect.height, rect.rotation]).toEqual([20, 10, 30]);
@@ -188,7 +188,7 @@ describe("convertSvg: 矩形・楕円・線", () => {
     );
   });
 
-  it("反転した矩形は箱 (対称) にする", () => {
+  it("反転した矩形はボックス (対称) にする", () => {
     const rect = only(
       convertOk(
         svgOf('<rect transform="translate(50 0) scale(-1 1)" x="10" width="20" height="10"/>'),
@@ -213,12 +213,12 @@ describe("convertSvg: 矩形・楕円・線", () => {
     expect(path.height).toBeCloseTo(20, 9);
   });
 
-  it("片方の角丸が辺の半分で頭打ちなら矩形の角丸 1 つで表せる", () => {
+  it("片方の角丸が辺の半分に制限されるなら矩形の角丸 1 つで表せる", () => {
     const rect = only(convertOk(svgOf('<rect width="10" height="100" rx="20"/>')).leaves, "rect");
     expect(rect.radius).toBe(20);
   });
 
-  it("円と楕円は楕円。縦横比の違う箱では楕円に引き伸ばす", () => {
+  it("円と楕円は楕円。縦横比の違うボックスでは楕円に引き伸ばす", () => {
     const svg = svgOf(
       '<circle cx="5" cy="5" r="5"/><ellipse cx="5" cy="5" rx="2" ry="4" transform="rotate(45 5 5)"/>',
       'viewBox="0 0 10 10"',
@@ -236,7 +236,7 @@ describe("convertSvg: 矩形・楕円・線", () => {
     expect(ellipse.type).toBe("path");
   });
 
-  it("線は端点を写す。線がなければ作らない", () => {
+  it("線は端点を変換する。線がなければ作らない", () => {
     const svg = svgOf(
       '<g transform="scale(2)"><line x1="1" y1="2" x2="3" y2="4" stroke="#00f" stroke-width="3" stroke-dasharray="2 1"/><line x1="0" y1="0" x2="5" y2="5"/></g>',
     );
@@ -310,7 +310,7 @@ describe("convertSvg: 見た目の属性", () => {
     expect(rect?.opacity).toBe(0.25);
   });
 
-  it("display: none と visibility: hidden は黙って飛ばす (子の visible は描く)", () => {
+  it("display: none と visibility: hidden は通知せずに飛ばす (子の visible は描く)", () => {
     const svg = svgOf(
       `<rect width="1" height="1" display="none"/>
        <g style="display:none"><rect width="1" height="1"/></g>
@@ -455,7 +455,7 @@ describe("convertSvg: グラデーション", () => {
     return ((g.x - p1.x) * v.x + (g.y - p1.y) * v.y) / (v.x * v.x + v.y * v.y);
   };
 
-  it("objectBoundingBox の線形グラデーションは箱の 0〜1 のまま。fill-opacity は停止点に掛ける", () => {
+  it("objectBoundingBox の線形グラデーションはボックスの 0〜1 のまま。fill-opacity は停止点に掛ける", () => {
     const svg = svgOf(
       `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f00"/><stop offset="100%" style="stop-color:#00f;stop-opacity:.5"/></linearGradient>
        <rect x="10" y="10" width="20" height="40" fill="url(#g)" fill-opacity="0.5"/>`,
@@ -505,7 +505,7 @@ describe("convertSvg: グラデーション", () => {
     expect(dropped).toEqual([]);
   });
 
-  it("縦横の違う箱の userSpaceOnUse の放射は近似 (一覧に出す)。焦点と spreadMethod も出す", () => {
+  it("縦横の違うボックスの userSpaceOnUse の放射は近似 (一覧に出す)。焦点と spreadMethod も出す", () => {
     const svg = svgOf(
       `<radialGradient id="r" gradientUnits="userSpaceOnUse" cx="20" cy="10" r="10" fx="15" spreadMethod="reflect"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
        <rect width="40" height="20" fill="url(#r)"/>`,
@@ -636,7 +636,7 @@ describe("convertSvg: 入力の扱い", () => {
     expect(!result.ok && result.reason).toBe("invalid");
   });
 
-  it("箱の外にはみ出す形を一覧に出す (今は切り抜かれている)", () => {
+  it("ボックスの外にはみ出す形を一覧に出す (今は切り抜かれている)", () => {
     const { dropped } = convertOk(
       svgOf(
         '<rect x="-10" width="20" height="20"/><rect x="90" width="10" height="10" stroke="#000"/>',

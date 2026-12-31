@@ -97,7 +97,7 @@ export function probeFontAvailable(family: string, probe: FontProbe): boolean {
   return false;
 }
 
-/** 判定の結果を覚えておく口。フォントの有無はアプリを開いている間は変わらないとみなす。 */
+/** 判定の結果を保持するインターフェース。フォントの有無はアプリを開いている間は変わらないとみなす。 */
 export interface FontDetector {
   isAvailable(family: string): boolean;
   /** 候補のうちその PC にあるものを、グループの形のまま返す (空のグループは除く) */

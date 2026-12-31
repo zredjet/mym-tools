@@ -61,12 +61,12 @@ export class TextEditSession {
   readonly initialText: string;
   /** 文書に入れた最後の本文 */
   text: string;
-  /** 本文が変わったことを編集欄に知らせる (Undo などで文書の側が変わったとき) */
+  /** 本文が変わったことを編集欄に通知する (Undo などで文書の側が変わったとき) */
   onExternalText: ((text: string) => void) | null = null;
 
   private readonly store: Store;
   private readonly measurer: TextMeasurer;
-  /** テキストツールで作ったとき、ノードを入れる変更。文書にノードがなければ本文より先に当てる */
+  /** テキストツールで作ったとき、ノードを入れる変更。文書にノードがなければ本文より先に適用する */
   private readonly insert: DocRecipe | null;
   private readonly otherBytes: number;
   /** このセッションが開いたジェスチャーの開始時点の文書。開いていなければ null */
@@ -102,7 +102,7 @@ export class TextEditSession {
     return getNode(this.base, this.nodeId) ? null : this.base;
   }
 
-  /** 本文を `text` にする変更 (ジェスチャーの開始時点の文書に当てる)。 */
+  /** 本文を `text` にする変更 (ジェスチャーの開始時点の文書に適用する)。 */
   private recipe(text: string): DocRecipe {
     const { nodeId, insert, measurer } = this;
     return (doc) => {
@@ -124,7 +124,7 @@ export class TextEditSession {
     this.base = this.store.getState().doc;
   }
 
-  /** ジェスチャーを開いて本文を当てる (開いていれば当て直すだけ)。 */
+  /** ジェスチャーを開いて本文を適用する (開いていれば適用し直すだけ)。 */
   private push(text: string): void {
     this.ensureGesture();
     this.store.getState().updateGesture(this.recipe(text));

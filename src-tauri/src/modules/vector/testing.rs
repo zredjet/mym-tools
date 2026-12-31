@@ -1,26 +1,26 @@
-//! テスト用の道具。vector の版に依存するテスト (ストレージ、バックアップ、エクスポート) が、版の定数
+//! テスト用の道具。vector のバージョンに依存するテスト (ストレージ、バックアップ、エクスポート) が、バージョンの定数
 //! (`CURRENT_PAYLOAD_VERSION`) から期待値と契約データを選べるようにする (§3.9 の「契約データ」)。
 //! 定数が 2 でも 3 でも同じテストが通るように書き、C1 は定数を変えるだけにする。
 //!
-//! `VectorModuleAt(n)` は、版の定数が `n` のときの `VectorModule` と同じ振る舞いをする。版が 2 の間も、
-//! 版が 3 のときの経路 (v1 → v2 → v3、v2 → v3、`pre-payload-vector-v3`) を確かめるのに使う。
+//! `VectorModuleAt(n)` は、バージョンの定数が `n` のときの `VectorModule` と同じ振る舞いをする。バージョンが 2 の間も、
+//! バージョンが 3 のときの経路 (v1 → v2 → v3、v2 → v3、`pre-payload-vector-v3`) を確認するのに使う。
 
 use super::{index_text, upgrade_from, validate_as, CURRENT_PAYLOAD_VERSION};
 use crate::module::{ModuleBackend, ModuleError};
 use serde_json::Value;
 use std::sync::{Arc, LazyLock};
 
-/// 今の版 (`VectorModule::current_payload_version` と同じ)。
+/// 今のバージョン (`VectorModule::current_payload_version` と同じ)。
 pub(crate) const CURRENT: u32 = CURRENT_PAYLOAD_VERSION;
 
-/// 今の版と v3 (重なれば 1 つ)。版が 3 のときの経路を、定数が 2 の間も確かめるテストが回す。
+/// 今のバージョンと v3 (重なれば 1 つ)。バージョンが 3 のときの経路を、定数が 2 の間も確認するテストが回す。
 pub(crate) fn versions() -> Vec<u32> {
     let mut versions = vec![CURRENT, 3];
     versions.dedup();
     versions
 }
 
-/// 版の定数が `.0` のときの `VectorModule`。
+/// バージョンの定数が `.0` のときの `VectorModule`。
 pub(crate) struct VectorModuleAt(pub u32);
 impl ModuleBackend for VectorModuleAt {
     fn id(&self) -> &'static str {
@@ -43,8 +43,8 @@ impl ModuleBackend for VectorModuleAt {
     }
 }
 
-/// 版 `version` の vector のモジュール。今の版なら本物の `VectorModule`、ほかの版なら `VectorModuleAt`。
-/// 今の版のテストが写しではなく本物を通るようにする。
+/// バージョン `version` の vector のモジュール。今のバージョンなら本物の `VectorModule`、ほかのバージョンなら `VectorModuleAt`。
+/// 今のバージョンのテストがコピーではなく本物を通るようにする。
 pub(crate) fn vector_backend_at(version: u32) -> Arc<dyn ModuleBackend> {
     if version == CURRENT {
         Arc::new(super::VectorModule)
@@ -53,7 +53,7 @@ pub(crate) fn vector_backend_at(version: u32) -> Arc<dyn ModuleBackend> {
     }
 }
 
-/// 版 `version` のモジュールの一覧。今の版なら `registry::module_backends()` そのもの、ほかの版なら
+/// バージョン `version` のモジュールの一覧。今のバージョンなら `registry::module_backends()` そのもの、ほかのバージョンなら
 /// vector だけを `VectorModuleAt(version)` に差し替えたもの。
 pub(crate) fn module_backends_at(version: u32) -> Vec<Arc<dyn ModuleBackend>> {
     let modules = crate::modules::registry::module_backends();
@@ -91,7 +91,7 @@ static CONTRACT_V3: LazyLock<Value> = LazyLock::new(|| {
     .expect("checked-in canvas contract v3")
 });
 
-/// 版 `version` の契約データ (`payload-v2.json` / `payload-v3.json`)。
+/// バージョン `version` の契約データ (`payload-v2.json` / `payload-v3.json`)。
 pub(crate) fn contract(version: u32) -> &'static Value {
     match version {
         2 => &CONTRACT_V2,
@@ -109,13 +109,13 @@ fn find<'a>(contract: &'a Value, section: &str, name: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("{section} case {name}"))
 }
 
-/// 版 `version` の契約データの valid の文書 (`base` と `patch` で書いたものは当てた結果)。
+/// バージョン `version` の契約データの valid の文書 (`base` と `patch` で書いたものは適用した結果)。
 pub(crate) fn valid_payload(version: u32, name: &str) -> Value {
     resolve(contract(version), find(contract(version), "valid", name))
 }
 
 /// valid / invalid の 1 件を文書にする。`payload` があればそれ、なければ `base` (valid の名前) の文書に
-/// `patch` を順に当てる。
+/// `patch` を順に適用する。
 pub(crate) fn resolve(contract: &Value, case: &Value) -> Value {
     if let Some(payload) = case.get("payload") {
         return payload.clone();
@@ -128,7 +128,7 @@ pub(crate) fn resolve(contract: &Value, case: &Value) -> Value {
     payload
 }
 
-/// v1 の作品を版 `version` まで変換する例: (v1 の payload、変換の結果)。v2 の契約データは
+/// v1 の作品をバージョン `version` まで変換する例: (v1 の payload、変換の結果)。v2 の契約データは
 /// `{ v1, v2 }`、v3 は `{ from: 1, input, v3 }`。名前は両方の契約データで同じ。
 pub(crate) fn v1_upgrade_case(version: u32, name: &str) -> (Value, Value) {
     let case = find(contract(version), "upgrade", name);
@@ -142,7 +142,7 @@ pub(crate) fn v1_upgrade_case(version: u32, name: &str) -> (Value, Value) {
     }
 }
 
-/// 両方の契約データにある v1 → 今の版の例の名前。
+/// 両方の契約データにある v1 → 今のバージョンの例の名前。
 pub(crate) const V1_UPGRADE_CASES: [&str; 5] = [
     "svgedit-document",
     "size-from-viewbox",
@@ -151,7 +151,7 @@ pub(crate) const V1_UPGRADE_CASES: [&str; 5] = [
     "stale-v1-text",
 ];
 
-/// `module` の今の版まで、`from` の payload を段ごとに変換する (ストレージと同じ呼び方)。
+/// `module` の今のバージョンまで、`from` の payload を段ごとに変換する (ストレージと同じ呼び方)。
 pub(crate) fn upgrade_to_current(module: &dyn ModuleBackend, from: u32, payload: Value) -> Value {
     (from..module.current_payload_version()).fold(payload, |payload, version| {
         module
@@ -160,8 +160,8 @@ pub(crate) fn upgrade_to_current(module: &dyn ModuleBackend, from: u32, payload:
     })
 }
 
-/// 契約データの patch を当てる。op は set (path の位置へ value を置く) / remove (path の位置を消す) /
-/// append (path の配列の末尾へ value を足す) / repeat (path の位置へ value を count 個並べた配列を置く)。
+/// 契約データの patch を適用する。op は set (path の位置へ value を置く) / remove (path の位置を消す) /
+/// append (path の配列の末尾へ value を追加する) / repeat (path の位置へ value を count 個並べた配列を置く)。
 /// path は文字列 (キー) と整数 (添字)。
 pub(crate) fn apply(target: &mut Value, patch: &Value) {
     let path = patch["path"].as_array().expect("patch.path");

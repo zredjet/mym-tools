@@ -2,10 +2,10 @@
  * 2 × 3 のアフィン行列 (`docs/canvas-editor-design.md` §4.11)。
  *
  * 返すもの:
- * - 行列は SVG の `matrix(a b c d e f)` と同じ並び。点 (x, y) を (a·x + c·y + e, b·x + d·y + f) へ写す
+ * - 行列は SVG の `matrix(a b c d e f)` と同じ並び。点 (x, y) を (a·x + c·y + e, b·x + d·y + f) へ変換する
  * - `multiply(m1, m2)` は m1 · m2 (先に m2、次に m1 を掛ける)。SVG の `transform="m1 m2"` と同じ順
  * - 角度は度。y が下向きの座標で時計回りが正 (SVG の `rotate` と同じ)
- * - ノードの変換 (`nodeMatrix`) は「親の座標系 ← ノードの座標系」で、`T(x, y) · R(θ, 箱の中心)`
+ * - ノードの変換 (`nodeMatrix`) は「親の座標系 ← ノードの座標系」で、`T(x, y) · R(θ, ボックスの中心)`
  *
  * 誤差と前提:
  * - すべて純関数で、引数を変えない。返す行列は新しいオブジェクト
@@ -125,8 +125,8 @@ export function flipVertical(cy = 0): Matrix {
 }
 
 /**
- * 箱を持つノードの「親の座標系 ← ノードの座標系」の行列 (§4.11)。
- * `T(x, y) · R(rotation, (width/2, height/2))`。ノードの座標系の原点は回転の前の箱の左上。
+ * ボックスを持つノードの「親の座標系 ← ノードの座標系」の行列 (§4.11)。
+ * `T(x, y) · R(rotation, (width/2, height/2))`。ノードの座標系の原点は回転の前のボックスの左上。
  */
 export function nodeMatrix(
   x: number,

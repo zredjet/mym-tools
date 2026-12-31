@@ -10,7 +10,7 @@
  *
  * フロントが `operation_id` (UUID v4) を発行し、`hashComputeFile` 呼び出しと
  * `cancelOperation(operationId)` で同じ ID を共有する。バックエンドは
- * `OperationRegistry` で token を引き当て、チャンク境界 (1 MB ごと) で
+ * `OperationRegistry` で token を検索し、チャンク境界 (1 MB ごと) で
  * `is_cancelled()` を確認する。
  */
 import { Channel, invoke } from "@tauri-apps/api/core";

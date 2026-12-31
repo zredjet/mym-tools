@@ -196,7 +196,7 @@ describe("多角形と星を作る", () => {
     expect(s().toolId).toBe("select");
   });
 
-  it("回転した frame の中では frame の座標系の箱 (回転 0)", () => {
+  it("回転した frame の中では frame の座標系のボックス (回転 0)", () => {
     // f: (0, 400) の 300 × 300 を 90° 回したもの。frame の (x, y) はページの (300 − y, 400 + x)
     const { drag, created, s } = setup("polygon", pathEditDocument());
     drag([250, 450], [200, 500]);

@@ -67,7 +67,7 @@ export function CharCountPage() {
   }, []);
 
   useEffect(() => {
-    // 選択を外したときは select イベントが出ないため、document 側でも拾う。
+    // 選択を外したときは select イベントが出ないため、document 側でも取得する。
     const onSelectionChange = () => {
       if (document.activeElement === textareaRef.current) scheduleSnapshot();
     };

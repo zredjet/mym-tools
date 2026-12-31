@@ -4,11 +4,11 @@
  *
  * - 辺: 同じ頂点の組を結ぶ同じ形の部分 (重なった辺) を 1 つにまとめたもの。代表の部分の向きを辺の向きにし、
  *   入力ごとの寄与 (代表と同じ向きの部分は +1、逆向きは -1 の和) を持つ
- * - 道 (run): 次数 2 の頂点 (ほかの曲線が通らない継ぎ目) でつながった辺の並び。道の上では両側の巻き数が
- *   変わらないので、道ごとに 1 回だけ光線で数える (`winding.ts`)。決まらない点なら別の点で数え直す
+ * - 経路 (run): 次数 2 の頂点 (ほかの曲線が通らない継ぎ目) でつながった辺の並び。経路の上では両側の巻き数が
+ *   変わらないので、経路ごとに 1 回だけ光線で数える (`winding.ts`)。決まらない点なら別の点で数え直す
  * - 残す辺: 左右で「結果の面の内側か」が違う辺。内側が右に来る向き (時計回りの外側、y が下向き) にそろえる
  * - つなぎ直し: 残す辺はどれも内側を右に持つので、たどった輪郭は外側が時計回り、穴が反時計回りになる。
- *   出る残す辺が 2 本以上ある頂点 (結果の面が 1 点で触れる所) では、入力の同じ輪郭の続きを先に選び、
+ *   出る残す辺が 2 本以上ある頂点 (結果の面が 1 点で触れる箇所) では、入力の同じ輪郭の続きを先に選び、
  *   残りは来た辺の逆向きから角度の小さい向き (y が下向きの画面で反時計回り) に回って最初に当たる辺にする
  *   (`pairAtVertices`)。触れる 2 つの面も、外側とそれに接する穴も、別の輪郭に分かれる
  *
@@ -137,7 +137,7 @@ function endsByVertex(edges: readonly Edge[], vertexCount: number): End[][] {
 
 interface Run {
   edges: number[];
-  /** 道の向きが辺の向きと逆 */
+  /** 経路の向きが辺の向きと逆 */
   flips: boolean[];
 }
 
@@ -201,7 +201,7 @@ function buildRuns(edges: readonly Edge[], ends: readonly End[][]): Run[] {
 const SAMPLE_PARAMS = [0.5, 0.3, 0.7, 0.15, 0.85, 0.42, 0.58];
 const SAMPLE_EDGES = 4;
 
-/** 道ごとに巻き数を求め、辺に入れる。決まらない道、矛盾する辺があれば false。 */
+/** 経路ごとに巻き数を求め、辺に入れる。決まらない経路、矛盾する辺があれば false。 */
 function assignWindings(edges: Edge[], runs: readonly Run[], ctx: WindingContext): boolean {
   for (const run of runs) {
     const order = run.edges
@@ -213,7 +213,7 @@ function assignWindings(edges: Edge[], runs: readonly Run[], ctx: WindingContext
       for (const s of SAMPLE_PARAMS) {
         const w = windingsAt(ctx, e, edges[e]!.seg, edges[e]!.pieces.length, s);
         if (!w) continue;
-        // 道の向きにそろえる
+        // 経路の向きにそろえる
         found = run.flips[i] ? { left: w.right, right: w.left } : w;
         break;
       }
@@ -443,7 +443,7 @@ export function buildResult(op: BooleanOp, input: GraphInput): Subpath[] | null 
 /**
  * 頂点ごとに、入る残す辺から出る残す辺への対応 (`succ[入る辺] = 出る辺`)。
  * - 出る辺が 1 本なら、それ
- * - 2 本以上 (結果の面が頂点で触れる所) なら、まず入力の同じ輪郭の続き (入る辺の元の部分の次の部分) が
+ * - 2 本以上 (結果の面が頂点で触れる箇所) なら、まず入力の同じ輪郭の続き (入る辺の元の部分の次の部分) が
  *   出る残す辺ならそれにする。触れる 2 つの面を別の輪郭に分け、外側と、外側に接する穴も分ける
  *   (面の境界を回るだけだと、外側と穴が接点で 1 つの輪郭になる)
  * - 残りは、来た辺の逆向きから角度の小さい向きに回って最初に当たる、まだ選ばれていない出る辺

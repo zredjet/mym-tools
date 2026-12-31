@@ -17,8 +17,8 @@ export interface FixturePatchOp {
 }
 
 /**
- * 契約データの patch を当てた複製を返す (元の値は変えない)。op は次のとおり (Rust のテストと同じ):
- * - `set`: `path` に `value` を置く。`remove`: `path` を消す (配列なら詰める)。`append`: `path` の配列に足す
+ * 契約データの patch を適用した複製を返す (元の値は変えない)。op は次のとおり (Rust のテストと同じ):
+ * - `set`: `path` に `value` を置く。`remove`: `path` を消す (配列なら詰める)。`append`: `path` の配列に追加する
  * - `repeat`: `path` に `value` の複製を `count` 個並べた配列を置く (各要素は参照を共有しない)
  */
 export function applyFixturePatch<T>(base: T, patch: readonly FixturePatchOp[]): T {
@@ -44,7 +44,7 @@ type ValidEntry = (typeof fixtures.valid)[number];
 
 /**
  * 契約データ `valid` の payload を名前で引く (`"empty"` / `"full"` ほか)。
- * 土台と差分で書いたもの (`base` と `patch`) は、土台に差分を当てて返す。
+ * 土台と差分で書いたもの (`base` と `patch`) は、土台に差分を適用して返す。
  */
 export function fixturePayload(name: string): VectorPayloadV3 {
   const entry: ValidEntry | undefined = fixtures.valid.find((item) => item.name === name);

@@ -59,7 +59,7 @@ describe("座標", () => {
 });
 
 describe("当たり", () => {
-  it("点、ハンドル、線分を画面 px の余裕で当てる", () => {
+  it("点、ハンドル、線分を画面 px の余裕で当たり判定する", () => {
     const doc = pathEditDocument();
     const g = pageGeometry(doc, "rot")!;
     expect(hitPoint(g, { x: 403, y: 203 }, 1)).toEqual({ subpath: 0, index: 1 });
@@ -72,7 +72,7 @@ describe("当たり", () => {
     expect(hitSegment(g, { x: 350, y: 150 }, 1)).toBeNull();
   });
 
-  it("出しているハンドルだけを当てる", () => {
+  it("出しているハンドルだけを適用する", () => {
     let doc = pathEditDocument();
     const node = path(doc, "sq");
     doc = withSubpaths(
@@ -235,7 +235,7 @@ describe("形の変更", () => {
     ).toHaveLength(1);
   });
 
-  it("線分に点を足す。閉じる辺に足した点は最後に入る", () => {
+  it("線分に点を追加する。閉じる辺に追加した点は最後に入る", () => {
     const inserted = insertPoint([square()], { subpath: 0, segment: 1, t: 0.5 })!;
     expect(inserted.ref).toEqual({ subpath: 0, index: 2 });
     expect(inserted.subpaths[0]!.points[2]).toMatchObject({ x: 100, y: 50 });
@@ -278,7 +278,7 @@ describe("形の変更", () => {
 });
 
 describe("文書への反映と上限", () => {
-  it("形を変えたら箱を合わせ直し、見た目の位置を保つ", () => {
+  it("形を変えたらボックスを合わせ直し、見た目の位置を保つ", () => {
     const doc = pathEditDocument();
     const node = path(doc, "sq");
     const space = pageGeometry(doc, "sq")!.space;

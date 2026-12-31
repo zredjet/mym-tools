@@ -96,7 +96,7 @@ describe("matrix", () => {
   it("builds the node matrix T(x, y) · R(θ, box center)", () => {
     expect(nodeMatrix(10, 20, 100, 50, 0)).toEqual(translate(10, 20));
     const m = nodeMatrix(10, 20, 100, 50, 90);
-    // 箱の中心はノードの座標系で (50, 25)、親の座標系で (60, 45)。回転で動かない
+    // ボックスの中心はノードの座標系で (50, 25)、親の座標系で (60, 45)。回転で動かない
     expect(applyToPoint(m, { x: 50, y: 25 })).toEqual({ x: 60, y: 45 });
     // 左上の角は中心のまわりに 90° 回る: (-50, -25) → (25, -50)
     expect(applyToPoint(m, { x: 0, y: 0 })).toEqual({ x: 85, y: -5 });

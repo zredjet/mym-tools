@@ -65,7 +65,7 @@ describe("LayersPanel の描き直し (§5.2)", () => {
     expect(rendered()).toEqual(["r2"]);
   });
 
-  it("ノードを足しても、ほかの行は描き直さない", () => {
+  it("ノードを追加しても、ほかの行は描き直さない", () => {
     render(<LayersPanel />);
     renders.mockClear();
     act(() =>

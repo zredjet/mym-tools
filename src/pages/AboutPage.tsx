@@ -187,7 +187,7 @@ export function AboutPage() {
         </div>
 
         <p className="text-[12px] text-[var(--fg-subtle)]">
-          新しい版は GitHub Releases から手動でダウンロードして、現行のアプリを差し替え
+          新しいバージョンは GitHub Releases から手動でダウンロードして、現行のアプリを差し替え
           てください。データ (<code className="font-mono">data.sqlite</code>) は維持されます (DB
           schema v2 自動 migration あり、ADR-0011)。
         </p>

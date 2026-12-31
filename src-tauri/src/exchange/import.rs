@@ -249,7 +249,7 @@ fn import_one_item(
         return None;
     }
 
-    // payload を現行版までアップグレード (`data-model.md` §12.4 step 4)
+    // payload を現行バージョンまでアップグレード (`data-model.md` §12.4 step 4)
     let current = module.current_payload_version();
     while from < current {
         match module.upgrade_payload(from, payload) {
@@ -653,7 +653,7 @@ mod tests {
 
     #[test]
     fn upgrades_payload_before_insert_when_export_was_older() {
-        let (storage, modules) = setup(2); // 現行版は 2
+        let (storage, modules) = setup(2); // 現行バージョンは 2
         let data = data_with(vec![ProjectWithItems {
             project: project("p1", "P"),
             items: vec![item("i1", 1, json!({"body": "x"}))], // version 1 で書かれている

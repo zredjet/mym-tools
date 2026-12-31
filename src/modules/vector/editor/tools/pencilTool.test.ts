@@ -105,7 +105,7 @@ describe("鉛筆", () => {
     expect(ends[0]!.at.y).toBeCloseTo(200, 6);
     expect(ends[ends.length - 1]!.at.x).toBeCloseTo(100, 6);
     expect(ends[ends.length - 1]!.at.y).toBeCloseTo(200, 6);
-    // 箱は曲線の範囲 (円弧の下半分: y は 200〜300)
+    // ボックスは曲線の範囲 (円弧の下半分: y は 200〜300)
     expect(node.y).toBeCloseTo(200, 1);
     expect(node.height).toBeCloseTo(100, 0);
     expect(getParent(s().doc, node.id)).toEqual({ kind: "page", id: "p1" });

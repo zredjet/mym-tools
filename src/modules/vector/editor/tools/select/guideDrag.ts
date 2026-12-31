@@ -16,7 +16,7 @@ import type { EditorStore } from "../../state/types";
 export interface GuideDrag {
   pageId: PageId;
   axis: Guide["axis"];
-  /** 動かすガイド線の番号。新しいガイド線は末尾に足すので、開始時の本数 */
+  /** 動かすガイド線の番号。新しいガイド線は末尾に追加するので、開始時の本数 */
   index: number;
   /** ルーラーから引き出している (新しいガイド線) */
   isNew: boolean;

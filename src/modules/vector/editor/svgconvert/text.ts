@@ -6,7 +6,7 @@
  *   前のチャンクの続きから求める (前のチャンクの幅は計測で近似する)
  * - 空白: `xml:space="preserve"` なら改行とタブを空白にする。そうでなければ改行とタブを空白にして続く空白を
  *   1 個にまとめ、チャンクの前後の空白を落とす (ブラウザの SVG の組み方の近似)
- * - `textPath` の中身は落とす。`display: none` の要素は飛ばす
+ * - `textPath` の内容は落とす。`display: none` の要素は飛ばす
  *
  * チャンクの書式は、チャンクを始めた要素の書式。途中で書式が変わったら `mixedStyle`。
  * `dx` `dy` `rotate` `textLength` と文字ごとの位置は読まない (呼び出し側が、テキストの位置を近似として一覧に出す)。
@@ -112,7 +112,7 @@ export function readTextChunks(
     (firstLength(text, "x", context, "x") ?? 0) + (firstLength(text, "dx", context, "x") ?? 0);
   let currentY =
     (firstLength(text, "y", context, "y") ?? 0) + (firstLength(text, "dy", context, "y") ?? 0);
-  /** 今のチャンクの中で、位置を持たない `tspan` の `dx` / `dy` を足した量 */
+  /** 今のチャンクの中で、位置を持たない `tspan` の `dx` / `dy` を追加した量 */
   let shiftX = 0;
   let shiftY = 0;
   let open: OpenChunk = { x: currentX, y: currentY, style, pieces: [] };

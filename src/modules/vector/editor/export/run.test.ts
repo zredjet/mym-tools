@@ -64,7 +64,7 @@ describe("buildExportFiles", () => {
     );
   });
 
-  it("PNG は倍率をそろえた SVG を描く関数に渡し、data URL を中身にする", async () => {
+  it("PNG は倍率をそろえた SVG を描く関数に渡し、data URL を内容にする", async () => {
     const doc = exportDocument();
     const plan = planExport(doc, "p1", ["fn"], measurer);
     const render = vi.fn(async () => FAKE_PNG);

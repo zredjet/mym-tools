@@ -70,7 +70,7 @@ pub enum ParseJstError {
 ///
 /// canonical 形式 (固定 29 文字、`YYYY-MM-DDTHH:MM:SS.sss+09:00`) のみを受理し、以下を拒否する:
 /// - 文字数が 29 でない (例: ms 部分省略 → 25 文字)
-/// - 末尾が `+09:00` でない (例: `+00:00` を受け取って黙って JST に変換するのを防ぐ)
+/// - 末尾が `+09:00` でない (例: `+00:00` を受け取って通知せずに JST に変換するのを防ぐ)
 ///
 /// `data-model.md` §6.4 / ADR-0005 の「**JST 固定 29 文字**」前提を gate として実装している
 /// 入力検証の役割を果たす。DB から読んだ値や export/import で外部から来た値の妥当性確認に使う。
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn parse_rejects_utc_offset() {
-        // 29 文字だが末尾 +00:00 → NonJstOffset (黙って JST 変換しない)
+        // 29 文字だが末尾 +00:00 → NonJstOffset (通知せずに JST 変換しない)
         let err = parse_jst_iso8601("2026-04-30T15:23:45.123+00:00").unwrap_err();
         match err {
             ParseJstError::NonJstOffset { input } => {

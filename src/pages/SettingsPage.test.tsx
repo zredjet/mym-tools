@@ -167,7 +167,7 @@ describe("SettingsPage restore", () => {
     expect(alert).toHaveTextContent("次の起動でもう一度取ります");
   });
 
-  it("取れたときは知らせを出さない", async () => {
+  it("取れたときは通知を出さない", async () => {
     vi.mocked(restoreBackup).mockResolvedValue({ payload_backup_error: null });
     await confirmRestore();
     expect(await screen.findByText("アプリを再起動してください")).toBeInTheDocument();

@@ -268,7 +268,7 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
     };
   }, [store, ctx, measurer, cancelActive, cancelTool, releaseSpace]);
 
-  /** ドラッグ中のツールへ、表示位置が変わった後の位置で移動を知らせる (ドラッグ中のホイール)。 */
+  /** ドラッグ中のツールへ、表示位置が変わった後の位置で移動を通知する (ドラッグ中のホイール)。 */
   const notifyMoveAfterViewportChange = useCallback(() => {
     const pointer = active.current;
     const last = lastPointer.current;
@@ -452,7 +452,7 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
       closeContextMenu();
       // 左のドラッグの途中で右を押した和音のあと (Windows はドラッグが終わってから届く) は出さない
       if (fromChord) return;
-      // ルーラーなどツールへ渡さない所と、出さない状態 (点・本文の編集中、ドラッグの途中) では出さない
+      // ルーラーなどツールへ渡さない部分と、出さない状態 (点・本文の編集中、ドラッグの途中) では出さない
       if (isIgnoredTarget(event.target) || active.current) return;
       if (!canOpenContextMenu(store.getState())) return;
       // キーボードで開いたときは押した位置がないので、選択を変えない

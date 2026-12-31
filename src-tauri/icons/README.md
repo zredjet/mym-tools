@@ -2,7 +2,7 @@
 
 元の絵は `source/` の 2 つの SVG。このフォルダの画像はすべてここから作る。
 
-| 元 | 作るもの | 使われる所 |
+| 元 | 作るもの | 使われる箇所 |
 |----|----------|------------|
 | `source/mymytools-icon-macos.svg` (角丸と余白あり) | `icon.icns` | macOS の `.app` |
 | `source/mymytools-icon-square.svg` (正方形いっぱい) | `icon.ico` / `*.png` | Windows の `.exe`、ウィンドウアイコン |

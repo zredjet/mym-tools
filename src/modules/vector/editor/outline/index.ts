@@ -15,7 +15,7 @@
  *
  * 計算 (`offset.ts`、`contour.ts`):
  * 1. 中心線を部分に分け、左右の端の線を 3 次ベジェで近似する (誤差は許容値の半分以内)。曲率半径が太さの半分
- *    より小さい所 (きつい側) は、法線の交点 (`pivot`) で帯を 2 つの扇形に分ける。ハンドルが点に重なった端 (速さ
+ *    より小さい部分 (きつい側) は、法線の交点 (`pivot`) で帯を 2 つの扇形に分ける。ハンドルが点に重なった端 (速さ
  *    が 0) のそばの短い区間は弦にする
  * 2. 部分の帯・角・端を時計回りの輪郭にし、1 つの入力 (`nonzero`) として `booleanOperation("union", …)` に
  *    渡して重なり (自己交差、角の内側、破線の重なり) を 1 つの面にする
@@ -75,8 +75,8 @@ export const MAX_DASH_SPANS = 5000;
 /** 合体に渡す輪郭の線分の数の上限。 */
 export const MAX_OUTLINE_SEGMENTS = 60000;
 /**
- * 合体の手間の上限: 制御点の範囲が重なる線分の組 (同じ輪郭の隣どうしを除く) の数。合体の時間はおおむねこれに
- * 比例し、交わりが多い形ほど重い (手元の実測: 4 万組で 0.5 秒、17 万組で 5 秒)。超えたら合体を始めずに断る
+ * 合体の計算コストの上限: 制御点の範囲が重なる線分の組 (同じ輪郭の隣どうしを除く) の数。合体の時間はおおむねこれに
+ * 比例し、交わりが多い形ほど重い (手元の実測: 4 万組で 0.5 秒、17 万組で 5 秒)。超えたら合体を始めずに拒否する
  */
 export const MAX_OVERLAP_PAIRS = 60000;
 /** 重なる組を数えるときに調べる組の数の上限 (範囲が横に長い線分が多いと、数えるだけで重くなるため)。 */
@@ -106,7 +106,7 @@ export function strokeOutline(
   options: StrokeOutlineOptions = {},
 ): StrokeOutline {
   // 部品が許容値の中でほぼ重なる (ブーリアン演算が辺の両側を決められない) ときは、扇形を少し変えて求め直す。
-  // 合体の手間が大きすぎる形は始めずに断り、1 回目が長くかかったときは求め直さない
+  // 合体の計算コストが大きすぎる形は始めずに拒否し、1 回目が長くかかったときは求め直さない
   const insets = options.lobeInset === undefined ? LOBE_INSETS : [options.lobeInset];
   for (const [attempt, lobeInset] of insets.entries()) {
     const contours = strokeContours(subpaths, stroke, { ...options, lobeInset });
@@ -167,7 +167,7 @@ export function overlapPairs(subpaths: readonly Subpath[]): number {
 }
 
 /**
- * 合体の前の部品の輪郭 (どれも時計回り。`nonzero` で塗ると線の面)。テストと確かめのために出す。
+ * 合体の前の部品の輪郭 (どれも時計回り。`nonzero` で塗ると線の面)。テストと確認のために出す。
  */
 export function strokeContours(
   subpaths: readonly Subpath[],

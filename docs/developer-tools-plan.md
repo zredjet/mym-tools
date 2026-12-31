@@ -44,7 +44,7 @@
 | `time` | 日時・スケジュール | datetime, cron |
 | `other` | その他 | pdfmerge, pngopt, dirsize |
 
-表は 2026-11-10 時点の割り当て。正典は各モジュールの `ModuleDefinition.category` と `src/modules/registry.ts` の並び。
+表は 2026-11-10 時点の割り当て。正式な仕様は各モジュールの `ModuleDefinition.category` と `src/modules/registry.ts` の並び。
 
 開閉状態は `settings.json` の `core.collapsed_module_categories` に保存する。キーがない初回はすべて展開し、現在表示中のモジュールを含むカテゴリは自動的に開く。
 
