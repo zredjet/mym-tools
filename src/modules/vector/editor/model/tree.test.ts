@@ -63,7 +63,7 @@ describe("木の参照", () => {
     expect(topLevelIds(doc, ["r3", "f", "r0", "r2"])).toEqual(["f", "r0"]);
   });
 
-  it("Object.prototype の名前の ID を拾わない", () => {
+  it("Object.prototype の名前の ID を取得しない", () => {
     expect(getNode(doc, "toString")).toBeUndefined();
     expect(topLevelIds(doc, ["constructor"])).toEqual([]);
   });

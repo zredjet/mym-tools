@@ -14,7 +14,7 @@ import { starTool } from "./starTool";
 import { textTool } from "./textTool";
 import type { Tool } from "./types";
 
-/** ツールの一覧。ツールを足すときは `ToolId` とここを同じ変更で更新する。 */
+/** ツールの一覧。ツールを追加するときは `ToolId` とここを同じ変更で更新する。 */
 export const TOOLS: Record<ToolId, Tool> = {
   select: selectTool,
   hand: handTool,

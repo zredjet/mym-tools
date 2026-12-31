@@ -1,7 +1,7 @@
 //! 指定フォルダ配下の容量を集計するTauri command (ADR-0025)。
 //!
 //! 読み取り専用で、何も書かない (D-06)。結果はフロントが画面を離れた時点で破棄する。
-//! 走査は `tauri::async_runtime::spawn_blocking` の単一スレッドで行い、項目ごとに取消しを確かめる。
+//! 走査は `tauri::async_runtime::spawn_blocking` の単一スレッドで行い、項目ごとに取消しを確認する。
 
 use std::sync::Arc;
 

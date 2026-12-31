@@ -262,7 +262,7 @@ impl BackupService for LocalBackupService {
         std::fs::create_dir_all(&dir).map_err(AppError::from)?;
 
         // 1) Online Backup API で書き出し。revision の読み取りとコピーを同じロック区間で行い、
-        //    ファイル名の `-r<N>` と中身の時点を一致させる
+        //    ファイル名の `-r<N>` と内容の時点を一致させる
         let (path, revision) = self.storage.take_online_backup_at_revision(&|revision| {
             dir.join(self.build_filename(&kind, revision, &ts))
         })?;
@@ -374,7 +374,7 @@ impl BackupService for LocalBackupService {
                 path.display()
             )));
         }
-        // 新版アプリで作られたバックアップ / MyMyTools 以外の SQLite はリストアさせない。
+        // 新バージョンアプリで作られたバックアップ / MyMyTools 以外の SQLite はリストアさせない。
         // pre-restore バックアップを取る前 (= verify 段階) で弾く
         crate::storage::sqlite::read_backup_schema_version(&conn)?;
         Ok(())
@@ -492,7 +492,7 @@ mod tests {
     #[test]
     fn take_auto_writes_file_and_updates_meta() {
         let (_temp, storage, svc) = make_service();
-        // 何かしらデータ変更を起こす (data_revision が 0 → 1)
+        // 何かしらデータ変更を行う (data_revision が 0 → 1)
         storage.create_project("Project", None).unwrap();
         let rev_before = storage.data_revision().unwrap();
         assert_eq!(rev_before, 1);
@@ -856,7 +856,7 @@ mod tests {
         let (temp, storage, svc) = make_service();
         let pre_op_dir = temp.path().join("backups").join("pre-op");
         std::fs::create_dir_all(&pre_op_dir).unwrap();
-        // 旧命名の pre-migration (中身は現行 DB のコピーで data_revision を持つ)
+        // 旧命名の pre-migration (内容は現行 DB のコピーで data_revision を持つ)
         storage.create_project("P", None).unwrap();
         let legacy = pre_op_dir.join("pre-migration-v2-2999-01-01T00-00-00-000.sqlite");
         storage.take_online_backup_to(&legacy).unwrap();

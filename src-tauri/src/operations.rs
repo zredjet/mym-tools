@@ -9,7 +9,7 @@
 //! `spawn_blocking` 内のチャンクループが `token.is_cancelled()` を見て早期 return する
 //! (ADR-0009 §2.3 規約 R-5 / R-10)。
 //!
-//! ## 規約サマリ (ADR-0009 §2.3 R-1〜R-10 の正典は ADR を参照)
+//! ## 規約サマリ (ADR-0009 §2.3 R-1〜R-10 の正式な定義は ADR を参照)
 //!
 //! - R-1〜R-2: 重い処理は `tauri::async_runtime::spawn_blocking` 経由のみ。
 //!   その他のスレッド生成 API (OS thread / 別 runtime / rayon 等) は禁止

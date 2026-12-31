@@ -54,7 +54,7 @@ describe("回転の値", () => {
 });
 
 describe("rotateNodes (§4.11.3)", () => {
-  it("1 個の箱は自分の中心のまわりに回り、x y width height は変わらない", () => {
+  it("1 個のボックスは自分の中心のまわりに回り、x y width height は変わらない", () => {
     const doc = docOf([createRect({ id: "r", x: 10, y: 20, width: 40, height: 10 })], ["r"]);
     const center = rotationCenter(doc, ["r"])!;
     expect(center).toEqual({ x: 30, y: 25 });
@@ -204,7 +204,7 @@ describe("flipNodes (§4.11.6)", () => {
     expect((twice.nodes.a as RectNode).x).toBeCloseTo(0, 9);
   });
 
-  it("パスは点とハンドルを自分の座標系で映し、箱は変わらない", () => {
+  it("パスは点とハンドルを自分の座標系で映し、ボックスは変わらない", () => {
     const tri = createPath(
       [
         {
@@ -255,7 +255,7 @@ describe("flipNodes (§4.11.6)", () => {
     const axis = bounds.x + bounds.width / 2;
     const next = flipNodes(doc, ["r"], "horizontal");
     expect(pageRotation(next, "r")).toBeCloseTo(-45, 9);
-    // 元の 4 隅を鏡に映した点は、反転した箱の 4 隅 (左右の順は入れ替わる)
+    // 元の 4 隅を鏡に映した点は、反転したボックスの 4 隅 (左右の順は入れ替わる)
     const before = getNodeCorners(doc, "r")!.map((p) => ({ x: 2 * axis - p.x, y: p.y }));
     const after = getNodeCorners(next, "r")!;
     close(after[0]!, before[1]!);

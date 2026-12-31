@@ -52,7 +52,7 @@ describe("編集できる形に変換の操作", () => {
     expect(action.availability(state())).toBeNull();
   });
 
-  it("落とすものがなければ確かめずに変換し、履歴 1 件で、作った group を選ぶ", async () => {
+  it("落とすものがなければ確認せずに変換し、履歴 1 件で、作った group を選ぶ", async () => {
     const store = storeWith(
       svgOf('<rect width="10" height="10"/><circle cx="50" cy="50" r="10"/>'),
     );
@@ -71,7 +71,7 @@ describe("編集できる形に変換の操作", () => {
     expect(store.getState().doc.pages[0]!.children).toEqual(["r", "s"]);
   });
 
-  it("落とすものがあれば確かめ、やめたら何もしない", async () => {
+  it("落とすものがあれば確認し、やめたら何もしない", async () => {
     const store = storeWith(
       svgOf('<rect width="10" height="10" filter="url(#f)"/><filter id="f"/>'),
     );
@@ -88,7 +88,7 @@ describe("編集できる形に変換の操作", () => {
     expect(store.getState().doc.nodes["s"]).toBeUndefined();
   });
 
-  it("確かめている間に文書が変わったら、今の文書で作り直す", async () => {
+  it("確認している間に文書が変わったら、今の文書で作り直す", async () => {
     const store = storeWith(
       svgOf('<rect width="10" height="10" filter="url(#f)"/><filter id="f"/>'),
     );

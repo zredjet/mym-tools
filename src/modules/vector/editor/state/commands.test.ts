@@ -78,7 +78,7 @@ describe("クリップボード", () => {
     pasteClipboard(target, clipboard);
     expect(Object.keys(target.getState().doc.assets)).toEqual([assetId]);
 
-    // 元の文書から画像を消してもクリップボードの中身は残る
+    // 元の文書から画像を消してもクリップボードの内容は残る
     deleteSelection(source);
     pasteClipboard(source, clipboard);
     expect(Object.keys(source.getState().doc.assets)).toEqual([assetId]);

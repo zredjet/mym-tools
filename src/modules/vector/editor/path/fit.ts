@@ -1,14 +1,14 @@
 /**
- * パスの箱を形に合わせる (`docs/canvas-editor-design.md` §4.12)。
+ * パスのボックスを形に合わせる (`docs/canvas-editor-design.md` §4.12)。
  *
- * パスの箱は形にぴったり合わせる: 曲線の範囲 (ハンドルの先は含めない) の左上が (0, 0)、大きさが `width` × `height`。
+ * パスのボックスは形にぴったり合わせる: 曲線の範囲 (ハンドルの先は含めない) の左上が (0, 0)、大きさが `width` × `height`。
  * 形を変える操作 (点の編集、リサイズ、変換) のあとは、同じ `DocRecipe` の中で `fitPathNodes(doc, ids)` を通す。
  *
  * E・F・G が使うもの:
- * - `fitPathNodes(doc, ids)`: `ids` のノードと子孫のうちパスの箱を合わせる。`ids` が null なら文書のすべてのパス。
- *   範囲がずれていたら点を平行移動して箱を合わせ、見た目が動かないように (回転していても) `x` `y` を決める。
+ * - `fitPathNodes(doc, ids)`: `ids` のノードと子孫のうちパスのボックスを合わせる。`ids` が null なら文書のすべてのパス。
+ *   範囲がずれていたら点を平行移動してボックスを合わせ、見た目が動かないように (回転していても) `x` `y` を決める。
  *   範囲の差が 1e-6 以下なら直さない。変わるものがなければ文書をそのまま返す。平行移動と `x` `y` は丸めない
- * - `fitPathNode(node)`: ノード 1 個の版 (変わらなければ同じオブジェクト)
+ * - `fitPathNode(node)`: ノード 1 個のバージョン (変わらなければ同じオブジェクト)
  */
 import { applyToVector, rotate } from "../geometry/matrix";
 import { DocDraft } from "../model/draft";
@@ -24,7 +24,7 @@ export const PATH_FIT_EPSILON = 1e-6;
 const noNegativeZero = (v: number) => (v === 0 ? 0 : v);
 
 /**
- * パスの箱を曲線の範囲に合わせたノード。合っていれば (差が `PATH_FIT_EPSILON` 以下) 同じオブジェクトを返す。
+ * パスのボックスを曲線の範囲に合わせたノード。合っていれば (差が `PATH_FIT_EPSILON` 以下) 同じオブジェクトを返す。
  * 点がなければそのまま。
  */
 export function fitPathNode(node: PathNode): PathNode {
@@ -46,8 +46,8 @@ export function fitPathNode(node: PathNode): PathNode {
     x = node.x + b.minX;
     y = node.y + b.minY;
   } else {
-    // 自分の座標系の点 p は、親の座標系で (x, y) + c + R(p − c) (c は箱の中心) に描かれる。
-    // 点を m だけ動かした新しい箱でも同じ所に描かれるよう、(x', y') = (x, y) + c − c' + R(m + c' − c)
+    // 自分の座標系の点 p は、親の座標系で (x, y) + c + R(p − c) (c はボックスの中心) に描かれる。
+    // 点を m だけ動かした新しいボックスでも同じ位置に描かれるよう、(x', y') = (x, y) + c − c' + R(m + c' − c)
     const c = { x: node.width / 2, y: node.height / 2 };
     const c2 = { x: width / 2, y: height / 2 };
     const v = applyToVector(rotate(node.rotation), {
@@ -68,7 +68,7 @@ export function fitPathNode(node: PathNode): PathNode {
 }
 
 /**
- * `ids` のノードとその子孫のうち、パスの箱を形に合わせる (§4.12)。`ids` が null なら文書のすべてのパス。
+ * `ids` のノードとその子孫のうち、パスのボックスを形に合わせる (§4.12)。`ids` が null なら文書のすべてのパス。
  * 変わるものがなければ引数の文書そのものを返す (履歴も `revision` も増えない)。
  */
 export function fitPathNodes(doc: CanvasDocument, ids: readonly NodeId[] | null): CanvasDocument {

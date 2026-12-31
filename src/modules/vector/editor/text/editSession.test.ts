@@ -97,7 +97,7 @@ describe("既存のテキストの編集", () => {
     const session = openTextEditSession(store, "t1", measurer);
     session.setText("abcd");
     store.getState().apply((doc) => updateNode(doc, "r1", { opacity: 0.5 }));
-    expect(store.getState().revision).toBe(2); // 本文 (確定された分) と不透明度
+    expect(store.getState().revision).toBe(2); // 本文 (確定された部分) と不透明度
     session.setText("abcde");
     expect(store.getState().gestureActive).toBe(true);
     session.finish();

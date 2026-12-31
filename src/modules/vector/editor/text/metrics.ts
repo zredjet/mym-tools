@@ -1,6 +1,6 @@
 /**
- * フォントのアセント・ディセントを返す計測の口 (`render/measureText.ts` が実装する)。
- * 契約の `TextMeasurer` にない追加の口なので、持たない計測 (テストの固定幅など) では
+ * フォントのアセント・ディセントを返す計測の関数 (`render/measureText.ts` が実装する)。
+ * 契約の `TextMeasurer` にない追加の関数なので、持たない計測 (テストの固定幅など) では
  * `layoutText` が既定の比率を使う。
  */
 import type { FontSpec, TextMeasurer } from "../render/types";

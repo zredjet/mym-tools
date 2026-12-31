@@ -318,7 +318,7 @@ describe("outlineNodes", () => {
     expect(checkSavable(out.doc)).toBeNull();
   });
 
-  it("線が何も描かれないノード (長さ 0 の butt の線) は飛ばし、ほかに当てる。1 つも当てられなければ断る", () => {
+  it("線が何も描かれないノード (長さ 0 の butt の線) は飛ばし、ほかに適用する。1 つも適用できなければ拒否する", () => {
     const doc = docOf(
       ["l", "r"],
       [
@@ -380,7 +380,7 @@ describe("outlineNodes", () => {
     expect(a3.y).toBeCloseTo(b3.y, 9);
   });
 
-  it("ブーリアンの結果が求められないときは当てない", () => {
+  it("ブーリアンの結果が求められないときは適用しない", () => {
     const huge: Subpath[] = [
       {
         closed: true,
@@ -401,7 +401,7 @@ describe("outlineNodes", () => {
     expect(outlineNodes(doc, ["b"], ids())).toEqual({ ok: false, reason: "booleanFailed" });
   });
 
-  it("ノードの数・入れ子の深さ・点の数の上限を超えるときは当てない", () => {
+  it("ノードの数・入れ子の深さ・点の数の上限を超えるときは適用しない", () => {
     // ノードの数: group にすると 2 個増える
     const filler: CanvasNode[] = [];
     for (let i = 0; i < CANVAS_LIMITS.maxNodes - 2; i++) filler.push(createRect({ id: `f${i}` }));
@@ -410,7 +410,7 @@ describe("outlineNodes", () => {
       [createRect({ id: "r", stroke: stroke(2) }), ...filler],
     );
     expect(outlineNodes(full, ["r"], ids())).toEqual({ ok: false, reason: "limits" });
-    // 入れ子の深さ: いちばん深い所の塗りのある矩形
+    // 入れ子の深さ: いちばん深い箇所の塗りのある矩形
     const chain: CanvasNode[] = [];
     for (let i = 0; i < CANVAS_LIMITS.maxDepth - 1; i++)
       chain.push(

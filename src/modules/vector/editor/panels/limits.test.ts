@@ -24,10 +24,10 @@ function farDocument(): CanvasDocument {
 }
 
 describe("withinLimitsOrSame", () => {
-  it("親の座標系が違うノードの整列で上限を超えるなら当てない", () => {
+  it("親の座標系が違うノードの整列で上限を超えるなら適用しない", () => {
     const doc = farDocument();
     const aligned = alignNodes(doc, ["A", "B"], "left");
-    // そのまま当てると A の frame の中での X は -1,800,000 になる
+    // そのまま適用すると A の frame の中での X は -1,800,000 になる
     expect(geometryWithinLimits(aligned, ["A", "B"])).toBe(false);
     expect(withinLimitsOrSame(doc, ["A", "B"], aligned)).toBe(doc);
     const distributed = distributeNodes(doc, ["A", "B", "C"], "horizontal");
@@ -44,7 +44,7 @@ describe("withinLimitsOrSame", () => {
 });
 
 describe("geometryWithinLimits (ブーリアン)", () => {
-  it("ブーリアンの子も確かめる", () => {
+  it("ブーリアンの子も確認する", () => {
     const nodes = [
       createBoolean("union", ["near", "edge"], { id: "u" }),
       createRect({ id: "near", x: 0, y: 0, width: 10, height: 10 }),
@@ -71,7 +71,7 @@ describe("geometryWithinLimits (パスの点とハンドル)", () => {
           closed: false,
           points: [
             { x: 0, y: 0, in: null, out: null, mirror: "none" },
-            // 開いた輪郭の最後の点の out は形に効かないので、箱を大きくせずに大きなハンドルを持てる
+            // 開いた輪郭の最後の点の out は形に効かないので、ボックスを大きくせずに大きなハンドルを持てる
             { x: 100, y: 0, in: null, out: handle, mirror: "none" },
           ],
         },
@@ -85,7 +85,7 @@ describe("geometryWithinLimits (パスの点とハンドル)", () => {
     };
   };
 
-  it("点とハンドルの相対値をそれぞれ確かめる (保存の検証と同じ。ハンドルの先は見ない)", () => {
+  it("点とハンドルの相対値をそれぞれ確認する (保存の検証と同じ。ハンドルの先は見ない)", () => {
     expect(geometryWithinLimits(pathDoc({ x: 10, y: 10 }), ["p"])).toBe(true);
     expect(geometryWithinLimits(pathDoc({ x: 0, y: max + 1 }), ["p"])).toBe(false);
     // 点もハンドルの相対値も範囲の中なら、ハンドルの先 (点 + ハンドル) が外でも通す (保存できる文書)

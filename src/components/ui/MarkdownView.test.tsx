@@ -37,7 +37,7 @@ describe("MarkdownView", () => {
     }).not.toThrow();
     expect(screen.getByRole("heading", { name: "Header" })).toBeInTheDocument();
     expect(screen.getByText("plain after")).toBeInTheDocument();
-    // コードの中身もテキストとして残っている (プレーンテキスト fallback)
+    // コードの内容もテキストとして残っている (プレーンテキスト fallback)
     expect(screen.getByText(/let x = 1/)).toBeInTheDocument();
   });
 

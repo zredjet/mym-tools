@@ -88,7 +88,7 @@ function preparedAlready() {
 /**
  * 同梱をやめたエディタの生成物 (`GENERATED_ROOT` からの相対 path)。SVG-Edit (ADR-0021) は
  * ADR-0026 でキャンバスに置き換えた。`vite.config.ts` は `GENERATED_ROOT` をまるごと配信・同梱する
- * ので、前の版で作った作業フォルダに残っていると、手元のビルドに入ってしまう。
+ * ので、前のバージョンで作った作業フォルダに残っていると、手元のビルドに入ってしまう。
  */
 export const RETIRED_GENERATED_PATHS = ["svgedit", "licenses/svgedit", ".svgedit-stamp.json"];
 
@@ -120,7 +120,7 @@ export function prepareDrawioAssets() {
     return;
   }
 
-  // GENERATED_ROOT には draw.io 以外の生成物 (ライセンスの写しなど) も置くので、
+  // GENERATED_ROOT には draw.io 以外の生成物 (ライセンスのコピーなど) も置くので、
   // ここで作り直すのは draw.io の資産だけにする
   rmSync(TARGET_ROOT, { recursive: true, force: true });
   mkdirSync(TARGET_ROOT, { recursive: true });

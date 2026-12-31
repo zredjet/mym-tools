@@ -4,8 +4,8 @@
  * 描く範囲は、外接矩形 (`model/geometry`) に線の太さの半分と影を足し、
  * 切り抜かない frame ははみ出した子も含め、fixed のテキストははみ出した行も含めたもの。
  *
- * 回転 (§4.11.1、§4.11.2): 箱を持つノードは、ノードの座標系で求めた範囲 (箱・線・影・テキストのはみ出し) を
- * 行列で写して囲む (影は形と一緒に回る、§4.3)。楕円とパスは形を写してから曲線の範囲を求める (回した円が
+ * 回転 (§4.11.1、§4.11.2): ボックスを持つノードは、ノードの座標系で求めた範囲 (ボックス・線・影・テキストのはみ出し) を
+ * 行列で変換して囲む (影は形と一緒に回る、§4.3)。楕円とパスは形を変換してから曲線の範囲を求める (回した円が
  * 大きくならない)。ブーリアンは結果の形 (求められないときは子の形を並べたもの) に自分の線と影を足す。
  * 回転した frame の中のノードは、祖先の frame の行列まで掛けてからページ座標で囲む。
  * 回転していない文書では、第 1 段階と同じ値になる (平行移動だけの座標系は、足し算で求める)。
@@ -83,7 +83,7 @@ function curveBounds(subpaths: readonly Subpath[], m: Matrix): Rect | null {
 /** 葉 (frame / group 以外) の親の座標系での描く範囲は、ノードのオブジェクトをキーにして使い回す (テキストの行分割が重いため)。 */
 const leafCache = new WeakMap<CanvasNode, WeakMap<TextMeasurer, Rect | null>>();
 
-/** 線の描く範囲 (端点は `m` で写す)。 */
+/** 線の描く範囲 (端点は `m` で変換する)。 */
 function lineBounds(node: Extract<CanvasNode, { type: "line" }>, m: Matrix): Rect {
   const a: Point = isTranslation(m)
     ? { x: node.x1, y: node.y1 }
@@ -102,7 +102,7 @@ function lineBounds(node: Extract<CanvasNode, { type: "line" }>, m: Matrix): Rec
   return expand(rect, node.stroke.cap === "square" ? half * Math.SQRT2 : half);
 }
 
-/** 回転していない箱を持つノードの、親の座標系での描く範囲 (第 1 段階と同じ計算)。 */
+/** 回転していないボックスを持つノードの、親の座標系での描く範囲 (第 1 段階と同じ計算)。 */
 function plainLeafBounds(node: CanvasNode, measurer: TextMeasurer): Rect | null {
   switch (node.type) {
     case "line":
@@ -137,8 +137,8 @@ function pathRenderBounds(node: Extract<CanvasNode, { type: "path" }>, m: Matrix
 }
 
 /**
- * 箱を持つ葉の描く範囲を、`m` (対象の座標系 ← 親の座標系) で写した先で求める。
- * 回転していれば、ノードの座標系で求めた範囲を写して囲む。
+ * ボックスを持つ葉の描く範囲を、`m` (対象の座標系 ← 親の座標系) で変換した先で求める。
+ * 回転していれば、ノードの座標系で求めた範囲を変換して囲む。
  */
 function rotatedLeafBounds(node: CanvasNode, m: Matrix, measurer: TextMeasurer): Rect | null {
   if (node.type === "line") return lineBounds(node, m);
@@ -153,7 +153,7 @@ function rotatedLeafBounds(node: CanvasNode, m: Matrix, measurer: TextMeasurer):
         withShadow(expand(box, (node.stroke?.width ?? 0) / 2), node.shadow),
       );
     case "ellipse": {
-      // 形を写してから曲線の範囲を求める (回した楕円の箱の隅を囲まない)
+      // 形を変換してから曲線の範囲を求める (回した楕円のボックスの隅を囲まない)
       const curve = curveBounds(ellipseSubpaths(node.width, node.height), full);
       if (!curve)
         return mapRectBounds(
@@ -206,7 +206,7 @@ function booleanBounds(
 }
 
 /**
- * ノードの描く範囲を、`space` (対象の座標系 ← ノードの親の座標系) で写した先で求める。非表示なら null。
+ * ノードの描く範囲を、`space` (対象の座標系 ← ノードの親の座標系) で変換した先で求める。非表示なら null。
  * 平行移動だけの `space` は、親の座標系で求めてから動かす (第 1 段階と同じ値)。
  */
 function extentIn(

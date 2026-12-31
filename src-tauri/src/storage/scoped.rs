@@ -76,7 +76,7 @@ impl ScopedStorage {
 
     /// item を更新する。`payload` の変更で `search_text` も再生成する (`data-model.md` §7.1)。
     ///
-    /// 保存されている行が今の版で読めないときは、`StorageService::update_item` が上書きを拒否する (ADR-0027)。
+    /// 保存されている行が今のバージョンで読めないときは、`StorageService::update_item` が上書きを拒否する (ADR-0027)。
     pub fn update_item(
         &self,
         id: &ItemId,

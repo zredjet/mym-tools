@@ -141,7 +141,7 @@ fn decode_data_url(module_id: &str, data: &str, prefix: Option<&str>) -> Result<
 }
 
 /// UTF-8 で、ルート要素 `<svg` の前 (prolog) に XML 宣言・コメント・空白・
-/// `<!DOCTYPE svg …>` だけがあるかを確かめる。
+/// `<!DOCTYPE svg …>` だけがあるかを確認する。
 ///
 /// draw.io のメニュー (ファイル > 形式を指定してエクスポート > SVG) は、XML 宣言、
 /// (編集可能な SVG なら) `<!-- Do not edit … -->`、SVG 1.1 の DOCTYPE をこの順に
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn rejects_oversized_export_before_decoding() {
-        // デコードすると 20 MiB を超える base64 (中身は不正でもよい: デコード前に弾く)
+        // デコードすると 20 MiB を超える base64 (内容は不正でもよい: デコード前に弾く)
         let oversized = format!(
             "data:image/png;base64,{}",
             "!".repeat(MAX_IMAGE_EXPORT_BYTES.div_ceil(3) * 4 + 128)

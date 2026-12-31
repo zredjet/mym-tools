@@ -60,7 +60,7 @@ xattr -dr com.apple.quarantine /Applications/MyMyTools.app
 
 ## 自動更新について
 
-自動更新は提供しません。新版は同じReleasesページから手動でダウンロードし、アプリを差し替えてください。
+自動更新は提供しません。新バージョンは同じReleasesページから手動でダウンロードし、アプリを差し替えてください。
 
 ## バグ報告 / フィードバック
 

@@ -128,7 +128,7 @@ describe("TextEditOverlay: 表示", () => {
         { x: 0, y: 0 },
         { x: 0, y: 0, zoom: 2 },
       );
-    // 入力欄の中身の幅は 36 (= 12 × 3)。左揃えはそのまま、中央は 3、右は 6 だけ左へ (画面では 2 倍)
+    // 入力欄の内容の幅は 36 (= 12 × 3)。左揃えはそのまま、中央は 3、右は 6 だけ左へ (画面では 2 倍)
     expect(at("left")).toMatchObject({ width: 36, left: -2 });
     expect(at("center")).toMatchObject({ width: 36, left: -2 - 6 });
     expect(at("right")).toMatchObject({ width: 36, left: -2 - 12 });
@@ -323,11 +323,11 @@ describe("TextEditOverlay: 回転したテキスト (§4.11.7)", () => {
       })),
     );
 
-  it("入力欄を同じ角度で回し、回転した箱の左上の角に合わせる", () => {
+  it("入力欄を同じ角度で回し、回転したボックスの左上の角に合わせる", () => {
     rotateNode("t1", 90);
     render(<TextEditOverlay />);
     act(() => state().startTextEdit("t1"));
-    // 箱 (frame の中の 10, 20, 32×23) を中心のまわりに 90°: 左上の角はページの (137.5, 65.5)。
+    // ボックス (frame の中の 10, 20, 32×23) を中心のまわりに 90°: 左上の角はページの (137.5, 65.5)。
     // 余白 2 px のずれ (-2, -2) も 90° 回して (2, -2)
     expect(textarea().style.left).toBe("139.5px");
     expect(textarea().style.top).toBe("63.5px");

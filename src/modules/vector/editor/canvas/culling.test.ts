@@ -109,7 +109,7 @@ describe("描く範囲", () => {
     expect(bounds?.height).toBeGreaterThanOrEqual(140);
   });
 
-  it("四角の端の斜めの線は、角が届く所 (太さの半分の √2 倍) まで広げる", () => {
+  it("四角の端の斜めの線は、角が届く箇所 (太さの半分の √2 倍) まで広げる", () => {
     const line = (cap: "butt" | "round" | "square") =>
       createLine({
         id: "l",

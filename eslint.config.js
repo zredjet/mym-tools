@@ -1,5 +1,5 @@
 // ESLint flat config (ADR-0010 §2.4.2)
-// 設定の正典:
+// 設定の正式な定義:
 //  - https://eslint.org/docs/latest/use/configure/configuration-files
 //  - https://typescript-eslint.io/getting-started/typed-linting/
 import js from "@eslint/js";

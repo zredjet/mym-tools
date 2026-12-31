@@ -58,7 +58,7 @@ describe("setBoundsField", () => {
     expect(next.nodes.l1).toMatchObject({ x1: 0, x2: 40 });
   });
 
-  it("複数選択はそれぞれに当てる", () => {
+  it("複数選択はそれぞれに適用する", () => {
     const next = setBoundsField(doc, ["r1", "r0"], "y", 7);
     expect(next.nodes.r1).toMatchObject({ y: 7 });
     expect(next.nodes.r0).toMatchObject({ y: 7 });
@@ -73,7 +73,7 @@ describe("setBoundsField", () => {
     expect(frame.nodes.r1).toBe(doc.nodes.r1); // frame の子は動かさない
   });
 
-  it("大きさ 0 からでも値をそのまま当てて戻せる", () => {
+  it("大きさ 0 からでも値をそのまま適用して戻せる", () => {
     const flat = setBoundsField(doc, ["r1"], "width", 0);
     expect(flat.nodes.r1).toMatchObject({ x: 10, width: 0 });
     const back = setBoundsField(flat, ["r1"], "width", 25);

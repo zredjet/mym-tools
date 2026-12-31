@@ -105,7 +105,7 @@ INSERT INTO meta (key, value) VALUES ('last_auto_backup_at',   '');
 | `data_revision` | StorageService のコミットごとに +1 される単調増加カウンタ (§13.2)。SQLite INTEGER (signed 64-bit) で持ち、Rust 側も `i64` で扱う |
 | `last_backup_revision` | **最後に成功した任意種別の DB バックアップ** (auto / pre-op / manual いずれでも) 時点の `data_revision` (§13.2) |
 | `last_auto_backup_at` | 直近の **auto** バックアップ取得時刻 (JST_ISO8601、未取得時は空文字)。auto 専用の 24 時間ゲート判定にのみ使う。pre-op / manual では更新しない |
-| `payload_upgrade_backup.<module_id>` | そのモジュールの payload の引き上げ (Eager-on-Read) の前のバックアップ (`pre-payload-<module_id>-v<N>`) を、どの版のために取ったか (整数の文字列)。初期値の行は無く、起動時に初めて取ったときに足す。無ければ 0 とみなす。`data_revision` は増やさない (ADR-0027 / §7.6) |
+| `payload_upgrade_backup.<module_id>` | そのモジュールの payload の引き上げ (Eager-on-Read) の前のバックアップ (`pre-payload-<module_id>-v<N>`) を、どのバージョンのために取ったか (整数の文字列)。初期値の行は無く、起動時に初めて取ったときに追加する。無ければ 0 とみなす。`data_revision` は増やさない (ADR-0027 / §7.6) |
 
 - 起動時にアプリは `db_schema_version` を読み、想定値より新しければ起動を停止しエラー画面を表示 (architecture.md §9)
 - 古ければ DB 内蔵のマイグレーションシーケンスを順次適用 (D-03 例外運用、後述 §14)
@@ -184,7 +184,7 @@ CREATE INDEX idx_items_project_module_position    ON items (project_id, module_i
 |-------|--------------|---------|
 | `id` / `project_id` / `module_id` | コア | リレーションとフィルタ |
 | `title` / `tags` | コア | UI 共通表示 / 共通検索 |
-| `search_text` | モジュールが生成 | コアは中身を解釈せず、FTS5 に渡すのみ |
+| `search_text` | モジュールが生成 | コアは内容を解釈せず、FTS5 に渡すのみ |
 | `payload` | モジュール | コアからは不透明な JSON 文字列 |
 | `payload_schema_version` | モジュール | コアは値を読み書きするのみ、解釈はモジュール |
 | `position` | コア | ユーザーの手動並び替え (D&D) 結果。`(project_id, module_id)` スコープ内で連番 (§6.5) |
@@ -309,7 +309,7 @@ core_move_item(module_id, item_id, target_project_id)
 - `items_fts` の `project_id` は、FTS 更新トリガ (`UPDATE OF project_id, module_id, search_text`、§8.2) が同じトランザクションで同期する。アプリ側で FTS を書かない
 - 移動元スコープに残った行の `position` は詰め直さない (削除と同じく穴あきを許す。次の並び替えで `0..N-1` に戻る)
 - 未編集スコープへ移した item は `position = 0` のままなので、一覧では `updated_at` の順に並ぶ (先頭に来るとは限らない)
-- payload は移動で書き換えない。Phase 1 の payload は他の item やプロジェクトを参照しないため、移動後もそのまま有効である。将来 payload がプロジェクト内の別 item を参照するモジュールを足す時は、この前提を見直す
+- payload は移動で書き換えない。Phase 1 の payload は他の item やプロジェクトを参照しないため、移動後もそのまま有効である。将来 payload がプロジェクト内の別 item を参照するモジュールを追加する時は、この前提を見直す
 
 #### 実装規約
 
@@ -336,7 +336,7 @@ core_move_item(module_id, item_id, target_project_id)
 これでは**古い行の `search_text` が古いまま残り、検索結果が一貫しない**問題があった。
 そこで **Eager-on-Read 変種** に変更する:
 
-- 読み込み時に古い payload を検出したら、payload と search_text を**現行版に再生成して `items` を UPDATE**
+- 読み込み時に古い payload を検出したら、payload と search_text を**現行バージョンに再生成して `items` を UPDATE**
 - FTS5 はトリガで自動同期される (D-12)
 - 起動時の一括マイグレーションは行わない (D-03 の精神は維持)
 - マイグレーション負荷は読み込み発生のたびに分散し、N 行のモジュールでは最大 N 回の単一行 UPDATE で収束
@@ -407,10 +407,10 @@ Eager-on-Read により、**読まれた行は必ず最新の search_text を持
 ただし**読まれていない古い行は古い search_text のまま残る** ため、その行は最新の検索条件に部分的にしかヒットしない可能性がある。
 
 **緩和策 — 管理コマンド「検索インデックス再構築」**:
-- ユーザーが設定画面から起動できる Rust 側コマンド `core_rebuild_search_index(module_id?)` を提供 (C-16 の実装時に追加)。**未実装**。初めて版を上げたキャンバス (v1 → v2) では、v1 と v2 の `search_text` が U+0085 を含む作品のほかは同じ値になるので作っていない (ADR-0027)。v2 → v3 (ADR-0028) は検索用テキストを変えない
+- ユーザーが設定画面から起動できる Rust 側コマンド `core_rebuild_search_index(module_id?)` を提供 (C-16 の実装時に追加)。**未実装**。初めてバージョンを上げたキャンバス (v1 → v2) では、v1 と v2 の `search_text` が U+0085 を含む作品のほかは同じ値になるので作っていない (ADR-0027)。v2 → v3 (ADR-0028) は検索用テキストを変えない
 - 指定モジュール (省略時は全モジュール) の全行を読み出して Eager-on-Read を強制発火 → 全行最新化
 - ペイロードバージョンを上げたモジュールアップデート直後にユーザーに案内する選択肢として持つ
-- バックグラウンドで黙って走らせない (data_revision を一気に増やしバックアップ判定を狂わせるため、ユーザー判断にする)
+- バックグラウンドで通知せずに走らせない (data_revision を一気に増やしバックアップ判定を狂わせるため、ユーザー判断にする)
 
 ### 7.4 モジュール側の宣言形 (概念)
 
@@ -447,24 +447,24 @@ impl ModuleBackend for PromptModule {
 
 | 失敗ケース | 原因例 | 扱い |
 |---------|-------|-----|
-| `payload_schema_version` が現行版より**新しい** | 新版アプリで作ったデータを旧版アプリで開いた | 項目ごとに `AppError::UnsupportedFuturePayloadVersion` を返す (起動は止めない。`db_schema_version` と違い、項目単位で扱う)。開けず、上書きも拒否する (ADR-0027)。**エクスポートはその 1 件で全体が失敗する** (旧版へ戻す前に、最初の変換の前のバックアップ (ADR-0027) をリストアする) |
-| `payload_schema_version` が現行版より古いが**未知の値**(連続性が無い) | バージョン番号スキップ等の運用ミス | `AppError::PayloadUpgradeFailed { reason: "unknown payload version: <N>" }` を返す |
+| `payload_schema_version` が現行バージョンより**新しい** | 新バージョンアプリで作ったデータを旧バージョンアプリで開いた | 項目ごとに `AppError::UnsupportedFuturePayloadVersion` を返す (起動は止めない。`db_schema_version` と違い、項目単位で扱う)。開けず、上書きも拒否する (ADR-0027)。**エクスポートはその 1 件で全体が失敗する** (旧バージョンへ戻す前に、最初の変換の前のバックアップ (ADR-0027) をリストアする) |
+| `payload_schema_version` が現行バージョンより古いが**未知の値**(連続性が無い) | バージョン番号スキップ等の運用ミス | `AppError::PayloadUpgradeFailed { reason: "unknown payload version: <N>" }` を返す |
 | アップグレード関数が失敗を返す | 旧データに想定外の形 | `AppError::PayloadUpgradeFailed { reason }` を返す |
 | アップグレード後の検証が失敗 | アップグレード関数のバグ、今の検証を通らない旧データ | StorageService はアップグレードの後に `validate_payload()` を呼ばない。検証はモジュールのアップグレード関数の中で行い、通らなければ失敗を返す (キャンバスは `scene::validate`、§10.9)。`ValidationFailed` を返しても `PayloadUpgradeFailed` として扱い、読み込み・エクスポート・上書きの確認で同じになる (ADR-0027)。変換の結果は画面 (TypeScript) の検証も通ること (ADR-0027 §2.1) |
-| items の UPDATE (書き戻し) が失敗 | DB ロック / ディスク満杯等 | ログに残し、**アップグレード後の結果を返す** (エクスポートも変換した結果を書き出す)。行は古い版のまま残り、次に読んだときにもう一度変換して書き戻しを試す。「永続化未完了」のフラグと UI の通知は作らない (保存は下の「保存」のとおり通るため。ADR-0027) |
+| items の UPDATE (書き戻し) が失敗 | DB ロック / ディスク満杯等 | ログに残し、**アップグレード後の結果を返す** (エクスポートも変換した結果を書き出す)。行は古いバージョンのまま残り、次に読んだときにもう一度変換して書き戻しを試す。「永続化未完了」のフラグと UI の通知は作らない (保存は下の「保存」のとおり通るため。ADR-0027) |
 | FTS5 トリガが失敗 | トリガ定義の不整合等 | UPDATE 全体がロールバックされる。扱いは上の行と同じ |
 
 **呼び出し元の振る舞い**:
 - **詳細取得 API** (1件読み込み): エラーをそのまま返す。UI 側でエラーを表示し、編集させない (キャンバスは理由を出し、削除・再試行を出す。変換できない v1 の作品には「元の SVG を書き出す」も出す。§10.9)
 - **一覧取得 API** (複数件): Eager-on-Read を発火しないので、失敗する item も共通カラム (`title` / `tags` / `updated_at` 等) で一覧に出る。本文・詳細領域の「破損項目」マーカーは**未実装** (開いたときに上の扱いになる)
 - **検索経路**: §7.3 の通り Eager-on-Read を発火しないため、検索ヒット自体は古い search_text に基づいて発生し得る。クリックして詳細を開いたタイミングで上記のエラー扱いに進む
-- **エクスポート経路**: 失敗 item は**そのままの (古い) payload と payload_schema_version で書き出す**。アップグレード前提の処理を export 時にも行うと「アプリで開けなかった item を export で消す」事故が起きるため。書き出した item の ID・モジュール・タイトル・版・理由は `ExportSummary.not_upgraded` で返し、完了の表示に出す (取り込む側では失敗として数えられる。ADR-0027)。変換の失敗でないエラー (DB の読み取りの失敗、モジュールの内部エラー) ではエクスポートを止める
-- **保存 (`StorageService::update_item`、上書きと同じトランザクション)**: 保存されている行が古い版なら、保存されている payload の引き上げを試し、失敗するなら上書きを拒否する。引き上げられるなら書く (書き戻しに失敗して古い版のまま残った行への保存を止めない)。新しい版の行も拒否する。いずれも行と `data_revision` は変えない (ADR-0027)
-- **最初の変換の前のバックアップ**: 起動時 (とアプリの中のリストアの後)、古い版の行があるモジュールごとに 1 回、pre-op バックアップ `pre-payload-<module_id>-v<N>` を取り、`meta.payload_upgrade_backup.<module_id>` に記録する (§4 / §13.4。失敗したら起動を止める。ADR-0027)
+- **エクスポート経路**: 失敗 item は**そのままの (古い) payload と payload_schema_version で書き出す**。アップグレード前提の処理を export 時にも行うと「アプリで開けなかった item を export で消す」事故が起きるため。書き出した item の ID・モジュール・タイトル・バージョン・理由は `ExportSummary.not_upgraded` で返し、完了の表示に出す (取り込む側では失敗として数えられる。ADR-0027)。変換の失敗でないエラー (DB の読み取りの失敗、モジュールの内部エラー) ではエクスポートを止める
+- **保存 (`StorageService::update_item`、上書きと同じトランザクション)**: 保存されている行が古いバージョンなら、保存されている payload の引き上げを試し、失敗するなら上書きを拒否する。引き上げられるなら書く (書き戻しに失敗して古いバージョンのまま残った行への保存を止めない)。新しいバージョンの行も拒否する。いずれも行と `data_revision` は変えない (ADR-0027)
+- **最初の変換の前のバックアップ**: 起動時 (とアプリの中のリストアの後)、古いバージョンの行があるモジュールごとに 1 回、pre-op バックアップ `pre-payload-<module_id>-v<N>` を取り、`meta.payload_upgrade_backup.<module_id>` に記録する (§4 / §13.4。失敗したら起動を止める。ADR-0027)
 
 **ユーザー向けリカバリ**:
 - 「破損項目」を一覧化する管理画面 (C-14、設定 → メンテナンスから手動起動。「個別に payload を表示してコピー (退避)」「項目を削除 (確認モーダル付き)」) は**未実装**
-- 今あるのは、モジュールごとの口 (キャンバスでは開けない作品の画面の「元の SVG を書き出す」と、確認付きの削除) と、バックアップからの復元 (最初の変換の前の `pre-payload-<module_id>-v<N>` を含む)
+- 今あるのは、モジュールごとの API (キャンバスでは開けない作品の画面の「元の SVG を書き出す」と、確認付きの削除) と、バックアップからの復元 (最初の変換の前の `pre-payload-<module_id>-v<N>` を含む)
 
 ---
 
@@ -492,7 +492,7 @@ CREATE VIRTUAL TABLE items_fts USING fts5(
 - インデックスサイズは大きめになるが、個人ツール規模では問題にならない
 - 必要 SQLite バージョン: 3.34+ (rusqlite + bundled feature で同梱)
 
-**サイズ肥大化が顕在化した場合の逃げ道** (将来):
+**サイズ肥大化が顕在化した場合の回避策** (将来):
 - **External content モード** — `items_fts` に search_text 本体を持たせず `items.search_text` を参照させる。インデックス分しか持たないので容量を半減できる。トリガ定義が複雑になるため Phase 1 では導入しない
 - **トークナイザ変更** — trigram から unicode61 への切り戻し。日本語の検索品質と引き換えに容量を 1/3〜1/4 にできる
 - いずれも DB スキーマ変更を伴うため D-03 の例外運用 (§14) で扱う
@@ -520,7 +520,7 @@ CREATE TRIGGER trg_items_fts_ai AFTER INSERT ON items BEGIN
   VALUES (new.id, new.project_id, new.module_id, new.search_text);
 END;
 
--- items_fts が写す列の更新だけで発火する (position だけの並び替えでは発火しない、ADR-0022 / DB schema v3)
+-- items_fts が参照する列の更新だけで発火する (position だけの並び替えでは発火しない、ADR-0022 / DB schema v3)
 CREATE TRIGGER trg_items_fts_au AFTER UPDATE OF project_id, module_id, search_text ON items BEGIN
   UPDATE items_fts SET
     project_id  = new.project_id,
@@ -786,17 +786,17 @@ project 削除実行時、StorageService は**削除トランザクションの�
 }
 ```
 
-- 形式の正典は [キャンバスの設計](canvas-editor-design.md) §3 (型は `src/modules/vector/editor/model/types.ts`、上限は `model/limits.json`、検証の合否と変換の例は `model/fixtures/payload-v3.json`。v2 の `payload-v2.json` は v1 → v2 の段のテストのために凍結)。Rust と TypeScript が同じ JSON を読む
+- 形式の正式な仕様は [キャンバスの設計](canvas-editor-design.md) §3 (型は `src/modules/vector/editor/model/types.ts`、上限は `model/limits.json`、検証の合否と変換の例は `model/fixtures/payload-v3.json`。v2 の `payload-v2.json` は v1 → v2 の段のテストのために凍結)。Rust と TypeScript が同じ JSON を読む
 - `nodes` は ID から引く平たい表で、木の形は `pages[].children` と frame / group / ブーリアンの `children` が決める。すべてのフィールドは必須で、未知のフィールドは拒否する
-- v3 (ADR-0028) は v2 に、箱を持つノードの回転 `rotation`、線の端・角・破線 (`cap` `join` `dash`)、パス `path` (輪郭の並び、塗りの規則)、ブーリアン `boolean` (演算と子。元の図形を残し、結果は保存しない) を足したもの。多角形・星・鉛筆やパスに変換の結果は普通のパスとして持つ
+- v3 (ADR-0028) は v2 に、ボックスを持つノードの回転 `rotation`、線の端・角・破線 (`cap` `join` `dash`)、パス `path` (輪郭の並び、塗りの規則)、ブーリアン `boolean` (演算と子。元の図形を残し、結果は保存しない) を追加したもの。多角形・星・鉛筆やパスに変換の結果は普通のパスとして持つ
 - 画像 (PNG / JPEG / WebP の base64) と埋め込み SVG は `assets` に持ち、同じ画像は 1 つのアセットを共有する。別添付テーブルは作らない。全アセットの合計は 20 MiB 以下
 - `text`: frame の名前、テキストの本文、埋め込み SVG の文字を決まった規則 (§3.6) で求めた検索用文字列。UTF-8 で 1 MiB 以下。Rust は保存と JSON 取込のたびに求め直し、一致しなければ拒否する
 - 表示位置、ルーラー・グリッドなどの表示設定、選択、Undo/Redo 履歴は保存しない
 - DB schema と JSON export schema は変えない
 
-**v1 からの変換 (Eager-on-Read)**: payload v1 `{ svg, text }` (ADR-0021 のベクター描画) は、読んだときに `upgrade_payload(1)` で「編集できない埋め込み SVG 1 個」の v2 文書にし、続けて v2 からの変換 (下) で v3 にして書き戻す (§7.2。`data_revision` と `updated_at` は変えない)。SVG は v1 のまま埋め込むので見た目は残り、書き出せる。変換は戻せず、新しい版で開いた作品は古い版のアプリでは読めない。アセットの `text` は v1 の `text` を使わず、SVG から求め直す (v1 の `text` が今の抽出と違うだけで開けなくならないように)。SVG が今の SVG ポリシーを通らない古い作品などは変換を失敗にして v1 のまま残し (§7.6)、開こうとすると理由を表示する。そうした作品は、画面の「元の SVG を書き出す」(`vector_export_original_svg`。行は変えない) で中身を取り出せ、保存では上書きされない。JSON エクスポートでは元の payload と `payload_schema_version: 1` のまま書き出し、完了の表示で知らせる。版が 2 のアプリは、最初の変換の前に起動時に `pre-payload-vector-v2` のバックアップを 1 回取った (ADR-0027)
+**v1 からの変換 (Eager-on-Read)**: payload v1 `{ svg, text }` (ADR-0021 のベクター描画) は、読んだときに `upgrade_payload(1)` で「編集できない埋め込み SVG 1 個」の v2 文書にし、続けて v2 からの変換 (下) で v3 にして書き戻す (§7.2。`data_revision` と `updated_at` は変えない)。SVG は v1 のまま埋め込むので見た目は残り、書き出せる。変換は戻せず、新しいバージョンで開いた作品は古いバージョンのアプリでは読めない。アセットの `text` は v1 の `text` を使わず、SVG から求め直す (v1 の `text` が今の抽出と違うだけで開けなくならないように)。SVG が今の SVG ポリシーを通らない古い作品などは変換を失敗にして v1 のまま残し (§7.6)、開こうとすると理由を表示する。そうした作品は、画面の「元の SVG を書き出す」(`vector_export_original_svg`。行は変えない) で内容を取り出せ、保存では上書きされない。JSON エクスポートでは元の payload と `payload_schema_version: 1` のまま書き出し、完了の表示で通知する。バージョンが 2 のアプリは、最初の変換の前に起動時に `pre-payload-vector-v2` のバックアップを 1 回取った (ADR-0027)
 
-**v2 からの変換 (Eager-on-Read、ADR-0028)**: payload v2 は、読んだときに `upgrade_payload(2)` で v3 にして書き戻す (`data_revision` と `updated_at` は変えない)。足すのは、frame・矩形・楕円・テキスト・画像・埋め込み SVG の `rotation: 0` と、すべての線の `cap: "butt"`・`join: "miter"`・`dash: []` だけで、見た目と検索用テキストは変わらない。入力は v2 の検証で、結果は v3 の検証で確かめる (v3 だけのフィールドを持つ壊れた v2 の行を黙って直さない)。v2 の検証を通らない行は変換を失敗にして v2 のまま残し、保存では上書きせず、JSON エクスポートでは `payload_schema_version: 2` のまま書き出して知らせる。変換は戻せず、v3 で開いた作品は第 1 段階の版のアプリでは読めない。最初の変換の前に、起動時に `pre-payload-vector-v3` のバックアップを 1 回取る (ADR-0027。v1 と v2 のどちらの行があっても取る。`meta.payload_upgrade_backup.vector` は 3 になる)
+**v2 からの変換 (Eager-on-Read、ADR-0028)**: payload v2 は、読んだときに `upgrade_payload(2)` で v3 にして書き戻す (`data_revision` と `updated_at` は変えない)。追加するのは、frame・矩形・楕円・テキスト・画像・埋め込み SVG の `rotation: 0` と、すべての線の `cap: "butt"`・`join: "miter"`・`dash: []` だけで、見た目と検索用テキストは変わらない。入力は v2 の検証で、結果は v3 の検証で確認する (v3 だけのフィールドを持つ壊れた v2 の行を通知せずに直さない)。v2 の検証を通らない行は変換を失敗にして v2 のまま残し、保存では上書きせず、JSON エクスポートでは `payload_schema_version: 2` のまま書き出して通知する。変換は戻せず、v3 で開いた作品は第 1 段階のバージョンのアプリでは読めない。最初の変換の前に、起動時に `pre-payload-vector-v3` のバックアップを 1 回取る (ADR-0027。v1 と v2 のどちらの行があっても取る。`meta.payload_upgrade_backup.vector` は 3 になる)
 
 **search_text 生成**: `title + " " + tags + " " + text`
 
@@ -857,7 +857,7 @@ project 削除実行時、StorageService は**削除トランザクションの�
 
 - ルート直下: `schema_version` / `core` / `modules` の3つだけ
 - `core.*`: コアの設定。コアが意味を理解する
-- `modules.<id>.*`: 各モジュールの設定。**コアは中身を解釈しない**
+- `modules.<id>.*`: 各モジュールの設定。**コアは内容を解釈しない**
 - モジュール ID をキーにすることで、モジュール削除時の設定残骸も `modules` ブロックを覗けば分かる
 - `core.sidebar_width`: 180〜320 の整数。範囲外は読み込み時に clamp する
 - `core.sidebar_collapsed`: サイドバー全体を閉じているか。`true` のときだけ閉じ、キーが無い / 真偽値以外は開いた状態で扱う
@@ -877,7 +877,7 @@ project 削除実行時、StorageService は**削除トランザクションの�
 - 不一致 (上昇) を検出したら、再構築を推奨する通知を出す
 - ユーザーが実行 / 却下したら値を `current_payload_version()` に更新して通知を消す
 
-「`modules.<id>` の中身はコアが解釈しない」原則の例外として明示する。`core.module_enabled` は modules namespace の外にあり、この例外には該当しない。
+「`modules.<id>` の内容はコアが解釈しない」原則の例外として明示する。`core.module_enabled` は modules namespace の外にあり、この例外には該当しない。
 
 ### 11.3 永続化方針
 
@@ -890,7 +890,7 @@ project 削除実行時、StorageService は**削除トランザクションの�
 ### 11.4 マイグレーション
 
 - ルートの `schema_version` を見て、起動時にコンバータを通す
-- 旧版の不要キーは無視 (前方互換)
+- 旧バージョンの不要キーは無視 (前方互換)
 - 認識できないキーは保持して書き戻す (ユーザー手編集の意図を壊さない)
 
 ### 11.5 参照先が消えた場合の扱い
@@ -921,7 +921,7 @@ project 削除実行時、StorageService は**削除トランザクションの�
   "exported_at": "2026-04-25T12:00:00.000+09:00", // JST ISO8601 (D-14)
   "app_version": "0.1.0",
   "scope": "app" | "project",
-  "module_versions": {                            // 各モジュールが書き出した時の payload 版を記録
+  "module_versions": {                            // 各モジュールが書き出した時の payload のバージョンを記録
     "prompt": 1,
     "linkmemo": 1,
     "memo": 1,
@@ -957,12 +957,12 @@ project 削除実行時、StorageService は**削除トランザクションの�
 
 - `scope = "app"` は全プロジェクト、`scope = "project"` は `projects` 配列が指定プロジェクト 1 件だけでなければならない。project scope の JSON が 0 件または複数件ならファイル全体を拒否する
 - `search_text` は**書き出さない** (再生成可能なため。インポート時にモジュールの `index_text()` で再構築)
-- `module_versions` は「エクスポート時点で各モジュールが現役だった版」のメモ。インポート先がそれより新しい版を持っていれば Eager-on-Read と同じ仕組みで吸収できる
+- `module_versions` は「エクスポート時点で各モジュールが現役だったバージョン」のメモ。インポート先がそれより新しいバージョンを持っていれば Eager-on-Read と同じ仕組みで吸収できる
 - 新規exportは`linkmemo`と`memo`を別モジュールとして出力する。schema versionは1を維持する
 - インポート時のプロジェクト名衝突は許容 (別プロジェクトとしてそのまま投入)
 - `projects.id` が既存 DB と衝突した場合は、その project と配下 items をまとめてスキップする (§3.3)
 - モジュールの UI 有効状態はデータ移送のフィルタに使わない。無効モジュールの items も export / import 対象に含める (ADR-0012)
-- **エクスポートは StorageService の高レベル読み込み API を通すため、古い payload を含む items は Eager-on-Read により自動的に最新版へ更新された上で出力される**。結果として、エクスポート JSON 内の `payload_schema_version` は該当モジュールの現行版に揃う。ただしアップグレードに失敗した item は、エクスポートを止めず、古い payload と版のまま書き出し、`ExportSummary.not_upgraded` で知らせる (§7.6 / ADR-0027)
+- **エクスポートは StorageService の高レベル読み込み API を通すため、古い payload を含む items は Eager-on-Read により自動的に最新版へ更新された上で出力される**。結果として、エクスポート JSON 内の `payload_schema_version` は該当モジュールの現行バージョンに揃う。ただしアップグレードに失敗した item は、エクスポートを止めず、古い payload とバージョンのまま書き出し、`ExportSummary.not_upgraded` で通知する (§7.6 / ADR-0027)
 - 実行中は UI を二重送信不可にして処理中状態を表示する。件数ベースの詳細進捗は、実測で同期 export が体感停止する規模に達した場合に Tauri Event / Channel を追加する
 - エクスポート前の pre-op backup は取らない (個別 UPDATE が独立トランザクション + idempotent なので、export 中の中断は data の一貫性を損なわない)。ADR-0006 §2.5 参照
 
@@ -980,7 +980,7 @@ project 削除実行時、StorageService は**削除トランザクションの�
 
 ### 12.4 インポート時の処理順序 (重要)
 
-`payload_schema_version` が古い item を投入する場合、**必ず先に payload を現行版にアップグレードしてから `index_text()` を実行する**。
+`payload_schema_version` が古い item を投入する場合、**必ず先に payload を現行バージョンにアップグレードしてから `index_text()` を実行する**。
 そうしないと、古いフィールド構造を前提にした index_text() の旧コードがアプリ内に存在せず、search_text を正しく作れない。
 
 #### トランザクション粒度
@@ -1049,8 +1049,8 @@ import 実行ボタン押下時、StorageService は**実行前に pre-op バッ
 - 型: 整数。`meta.data_revision` に保存
 - 増分タイミング: **StorageService の書き込みトランザクションがコミットされたとき +1** (1コミット = +1)
   - import で 100 items 投入 → 1 トランザクション → +1
-  - DB schema migration → 適用版数ぶんの増分でなく、ひとまとまりで +1
-  - データに変化を起こさない読み取りオンリー処理では増えない
+  - DB schema migration → 適用バージョン番号ぶんの増分でなく、ひとまとまりで +1
+  - データに変化を生じさせない読み取りオンリー処理では増えない
 - 増分の対象となる操作 (= 「データが変化した」と見なす操作):
   - item の create / update / delete
   - item の並び替え (§6.5) とプロジェクト間の移動 (§6.6)
@@ -1097,7 +1097,7 @@ import 実行ボタン押下時、StorageService は**実行前に pre-op バッ
 | DB schema migration 適用 | `pre-migration-v<N>` |
 | restore 実行 (バックアップからの DB 上書き) | `pre-restore` |
 | `core_rebuild_search_index` (検索インデックス一括再構築、未実装) | `pre-rebuild-search-index-<module_id>` (全体実行時は `pre-rebuild-search-index-all`) |
-| payload の版を上げたモジュールの最初の変換 (起動時、古い版の行があり `meta.payload_upgrade_backup.<module_id>` が新しい版より小さいとき、1 回だけ。ADR-0027) | `pre-payload-<module_id>-v<N>` (`<N>` は新しい `current_payload_version`) |
+| payload のバージョンを上げたモジュールの最初の変換 (起動時、古いバージョンの行があり `meta.payload_upgrade_backup.<module_id>` が新しいバージョンより小さいとき、1 回だけ。ADR-0027) | `pre-payload-<module_id>-v<N>` (`<N>` は新しい `current_payload_version`) |
 | Link / Memo 分離前の単独 Memo の再所属 (起動時、ADR-0016) | `pre-split-linkmemo` |
 
 - バックアップ取得が失敗した場合、操作自体を中止する (バックアップ無しで破壊的操作を実行しない)
@@ -1146,7 +1146,7 @@ import 実行ボタン押下時、StorageService は**実行前に pre-op バッ
 - restore
 - DB schema migration
 - import
-- project delete (上記の「DB 書き込み」に含まれるが、ユーザー操作の塊として明示)
+- project delete (上記の「DB 書き込み」に含まれるが、ユーザー操作のまとまりとして明示)
 
 待機中の操作は FIFO で順番待ちさせる。Phase 1 では「他の操作が走っているのでお待ちください」のスピナーを UI に出す程度で十分。
 
@@ -1260,7 +1260,7 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 
 ### 14.3 不可逆な変更を避ける
 
-- カラム削除より「使わないカラムを残す」を優先 (古い版で動かす可能性は無視できるが、エクスポート JSON 側にも影響するため)
+- カラム削除より「使わないカラムを残す」を優先 (古いバージョンで動かす可能性は無視できるが、エクスポート JSON 側にも影響するため)
 - データの破壊的書き換えは避ける (特にユーザーデータの欠損方向)
 - 上記が必要になる場合は **ADR-0011 §2.2 の禁止枠** に該当 → 別 ADR を切る
 
@@ -1285,7 +1285,7 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 5. 影響projectの`linkmemo` / `memo`それぞれを現在の表示順のまま`position=0..N-1`へ正規化する
 6. ID、project、title、tags、created_at、updated_atを保持し、`data_revision`を増やさない。1件でも失敗すれば全件ロールバックする
 
-再起動時は旧所属行だけを再判定するため冪等である。旧版へ戻す自動処理は提供せず、pre-opバックアップを復旧手段とする。
+再起動時は旧所属行だけを再判定するため冪等である。旧バージョンへ戻す自動処理は提供せず、pre-opバックアップを復旧手段とする。
 
 ---
 
@@ -1300,7 +1300,7 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 | T-02 | project 削除 (T-01 と同一操作) | 削除された items に対応する `items_fts` 行も消える (DELETE トリガ経由) |
 | T-03 | item update | `items_fts` の対応行 (project_id / module_id / search_text) が更新される |
 | T-04 | items 書き込みトランザクションのロールバック | items / items_fts の両方が書き込み前の状態に戻る (同一トランザクション保証) |
-| T-05 | 古い `payload_schema_version` の item を読み込む | 現行版にアップグレードされた payload を返し、行も最新版に UPDATE される (Eager-on-Read) |
+| T-05 | 古い `payload_schema_version` の item を読み込む | 現行バージョンにアップグレードされた payload を返し、行も最新版に UPDATE される (Eager-on-Read) |
 | T-06 | T-05 と同一行を再度読み込む | 既に最新版なので追加の DB 書き込みは発生しない |
 | T-07 | export → 別 DB への import | `search_text` が `index_text()` で再生成され、検索が機能する |
 | T-08 | import で 1 件が `validate_payload()` 失敗 | 失敗行のみスキップされ、残りは投入される (部分成功方式) |
@@ -1313,7 +1313,7 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 | T-15 | restore 実行 | 実行前に pre-restore バックアップが残っており、復元後にアプリ再起動が促される |
 | T-16 | `tags` カラムに不正 JSON を直接 INSERT | CHECK 制約 (`json_valid`) でエラーになる |
 | T-17 | trigram トークナイザでの日本語検索 | 「プロンプト」「ぷろんぷと」のような部分一致が期待通り動作する |
-| T-18 | アプリの新版で作った `payload_schema_version` を旧版アプリで開く | 起動が停止しエラー画面が出る (黙って動作しない) |
+| T-18 | アプリの新バージョンで作った `payload_schema_version` を旧バージョンアプリで開く | 起動が停止しエラー画面が出る (通知せずに動作しない) |
 | T-19 | 壊れた payload を含む item を一覧で読み込む | 共通カラム (title 等) は表示され、本文部分は破損マーカー表示。一覧自体はエラーで全停止しない |
 | T-20 | Eager-on-Read 内の UPDATE が失敗した場合 | アプリは結果オブジェクトをメモリ上で返しつつ「永続化未完了」を UI に通知する |
 | T-21 | 同時に 2 件の書き込みが走った場合 | StorageService の writer mutex で直列化される (片方が完了するまで他方は待つ) |
@@ -1325,12 +1325,12 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 | T-27 | 同一行を 2 つのコマンドが v1 として並行に読み込んだ後、両方が v2 へアップグレードを試みる | 楽観的並行制御により、後発の UPDATE は `WHERE payload_schema_version = ?` で空振りし、再読み込み後に最新版と認識して再衝突せず収束する (§7.2) |
 | T-28 | `core_rebuild_search_index` 実行 | 実行前に `pre-rebuild-search-index-<module_id>` (or `-all`) のバックアップが取得されている (§13.4) |
 | T-29 | `core_rebuild_search_index` 実行後 | 全行が最新の `payload_schema_version` と最新の `search_text` に揃う |
-| T-30 | エクスポート実行 | 出力 JSON 内の各 item の `payload_schema_version` がすべて該当モジュールの現行版に揃う (Eager-on-Read による自動最新化、§12.2)。アップグレードに失敗した item だけは古い payload と版のまま出力され、`ExportSummary.not_upgraded` に入り、エクスポート全体は失敗しない (§7.6)。変換の失敗でないエラーではエクスポートが止まる |
+| T-30 | エクスポート実行 | 出力 JSON 内の各 item の `payload_schema_version` がすべて該当モジュールの現行バージョンに揃う (Eager-on-Read による自動最新化、§12.2)。アップグレードに失敗した item だけは古い payload とバージョンのまま出力され、`ExportSummary.not_upgraded` に入り、エクスポート全体は失敗しない (§7.6)。変換の失敗でないエラーではエクスポートが止まる |
 | T-31 | モジュールの `current_payload_version` 上昇後の起動 | `settings.json` の `modules.<id>.last_seen_payload_version` と比較、不一致なら再構築推奨通知が出る (§11.2 例外)。**未実装** (§7.3 の再構築コマンドとともに、ADR-0027) |
 | T-32 | リストア対象に破損ファイルを選択 | `PRAGMA integrity_check` が失敗を返し、リストアが中止される。別ファイル選択を促すダイアログが出る (ADR-0007 §2.4.1) |
 | T-33 | pre-op バックアップ取得後に対象操作が失敗 | pre-op バックアップは削除されず `<userdata>/backups/pre-op/` に残る (§13.4) |
 | T-34 | pre-op / manual バックアップ取得 | `last_backup_revision` は更新されるが、`last_auto_backup_at` は変わらない (§13.2) |
-| T-35 | 旧 schema (v1) DB を含む状態でアプリ起動 | `schema::migrate_if_needed` が `MIGRATIONS[0]` を適用し、`items.position` 全行 `0`、`idx_items_project_module_position` が `EXPLAIN QUERY PLAN` で使用される、`meta.db_schema_version` が現行版 (`CURRENT_DB_SCHEMA_VERSION`) に更新される (ADR-0011 §2.3 / §2.4) |
+| T-35 | 旧 schema (v1) DB を含む状態でアプリ起動 | `schema::migrate_if_needed` が `MIGRATIONS[0]` を適用し、`items.position` 全行 `0`、`idx_items_project_module_position` が `EXPLAIN QUERY PLAN` で使用される、`meta.db_schema_version` が現行バージョン (`CURRENT_DB_SCHEMA_VERSION`) に更新される (ADR-0011 §2.3 / §2.4) |
 | T-36 | T-35 の migration 完了後に再起動 | `db_schema_version` が CURRENT と一致するため migration は走らず通常起動。pre-migration バックアップは新規取得されない (冪等性) |
 | T-37 | pre-migration バックアップ取得失敗 (例: backups dir への書込み権限なし) | migration が中止され起動停止画面に遷移する (path / 容量を表示)。DB ファイルは元の v1 状態のまま (ADR-0011 §2.4 / §2.5) |
 | T-38 | `core_reorder_items` の引数検証 | `ordered_ids` 集合が `SELECT id FROM items WHERE project_id=? AND module_id=?` と完全一致しない (欠損 / 余分 / 他スコープ ID 混入) → `AppError::Validation` で reject。1 件成功時は全件 UPDATE → `data_revision +1`、`updated_at` 不変 (§6.5) |
@@ -1349,9 +1349,9 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 | T-51 | `core_move_item` で item を別プロジェクトへ移動 | `project_id` と `position` だけが変わり、title / tags / payload / `created_at` / `updated_at` は不変。`data_revision` は +1。移動先の `position` は未編集スコープで 0、並び替え済みスコープで末尾。移動元の残りの `position` は不変 |
 | T-52 | 移動後の検索 | プロジェクト内検索 (FTS と 3 文字未満の LIKE) が、移動元では 0 件、移動先では 1 件になる。横断検索は 1 件のまま |
 | T-53 | `core_move_item` の拒否 | 今と同じプロジェクト (`Validation`)、無い item / module_id の不一致 / 無いプロジェクト (`NotFound`)、stateless module のいずれも何も書かず、`data_revision` を増やさない |
-| T-54 | 古い版の行がある DB で起動 (ADR-0027) | `pre-payload-<module_id>-v<N>` が 1 回だけ取られ、中身は古い版のまま。`meta.payload_upgrade_backup.<module_id>` が `<N>` になり、2 回目の起動では取らない。取得に失敗すると起動が止まり、記録は残らない。古い版の行が無ければ取らない。記録の無いバックアップをアプリの中でリストアすると、その場でもう一度取る |
-| T-55 | 変換できない古い行 / 新しい版の行への `update_item` (ADR-0027) | `ScopedStorage` を通しても `StorageService` を直接呼んでも拒否され、行・`updated_at`・`data_revision` は変わらない。変換できる古い行は書ける。削除はできる。`upgrade_payload` の `ValidationFailed` も変換できないとして扱う |
-| T-56 | Eager-on-Read の書き戻しの失敗 (ADR-0027) | 読み込みとエクスポートは変換した結果を返し、行は古い版のまま。その後の保存は通る |
+| T-54 | 古いバージョンの行がある DB で起動 (ADR-0027) | `pre-payload-<module_id>-v<N>` が 1 回だけ取られ、内容は古いバージョンのまま。`meta.payload_upgrade_backup.<module_id>` が `<N>` になり、2 回目の起動では取らない。取得に失敗すると起動が止まり、記録は残らない。古いバージョンの行が無ければ取らない。記録の無いバックアップをアプリの中でリストアすると、その場でもう一度取る |
+| T-55 | 変換できない古い行 / 新しいバージョンの行への `update_item` (ADR-0027) | `ScopedStorage` を通しても `StorageService` を直接呼んでも拒否され、行・`updated_at`・`data_revision` は変わらない。変換できる古い行は書ける。削除はできる。`upgrade_payload` の `ValidationFailed` も変換できないとして扱う |
+| T-56 | Eager-on-Read の書き戻しの失敗 (ADR-0027) | 読み込みとエクスポートは変換した結果を返し、行は古いバージョンのまま。その後の保存は通る |
 
 ---
 
@@ -1367,7 +1367,7 @@ ADR-0011 §2.1 のチェックリストを満たすものに限る:
 | Q-18 | DB の自動バックアップを Phase 1 で持つか | **持つ**。Online Backup API + `data_revision` 連動 (§13) |
 
 → レビューで合意できた段階で `requirements.md` の Q-08 を **D-08** として確定し、JST 時刻方針を **D-14** として新規確定。
-Q-11 / Q-13 / Q-14 / Q-17 / Q-18 は本書内で完結するため D-番号は付けず、本書を正とする。
+Q-11 / Q-13 / Q-14 / Q-17 / Q-18 は本書内で完結するため D-番号は付けず、本書を優先する。
 D-11 (Lazy Migration on Read) の文言は **Eager-on-Read** に改訂する (§7.0 参照)。
 
 ---
@@ -1385,10 +1385,10 @@ D-11 (Lazy Migration on Read) の文言は **Eager-on-Read** に改訂する (§
 
 ## 18. 改訂履歴
 
-| 日付 | 版 | 内容 |
+| 日付 | バージョン | 内容 |
 |------|----|------|
 | 2026-04-25 | 0.1 | 初版ドラフト (要件 0.3 / アーキテクチャ 0.2 を前提) |
-| 2026-04-26 | 0.2 | レビュー反映: ID 衝突戦略を §3.3 に明記 / json_valid CHECK と一覧用 index 3 種を items に追加 / JST ISO8601 タイムスタンプ規約を §6.4 として確定 (D-14 候補) / Lazy Migration を Eager-on-Read 変種に改訂し search_text 整合性を担保 (§7) / 検索インデックス再構築管理コマンドを §7.3 に追加 / FTS5 の MATCH 対象を `search_text` 1本に絞り込み外部コンテンツ等の逃げ道を §8.1 に明記 / §8.3 の JOIN 説明を実態に合わせて修正 / 削除確認をタイプ・トゥ・コンファーム方式に変更 §9.2 / `file://` 入力を path に正規化 §10.2 / M-Color の search_text 説明から「red」例を削除 §10.3 / settings の dangling 参照処理を §11.5 に追加 / import を部分成功方式・1件1トランザクション・payload upgrade → index_text の順序で明記 §12 / バックアップ機構を §13 として新設 (Online Backup API / data_revision / auto・pre-op・manual / リストア手順) / WAL モード下のファイルコピー禁止を §2 に明記 / 整合性テスト一覧を §15 に追加 / Q-17 / Q-18 を確定 / Q-19 を新規起票 |
+| 2026-04-26 | 0.2 | レビュー反映: ID 衝突戦略を §3.3 に明記 / json_valid CHECK と一覧用 index 3 種を items に追加 / JST ISO8601 タイムスタンプ規約を §6.4 として確定 (D-14 候補) / Lazy Migration を Eager-on-Read 変種に改訂し search_text 整合性を担保 (§7) / 検索インデックス再構築管理コマンドを §7.3 に追加 / FTS5 の MATCH 対象を `search_text` 1本に絞り込み外部コンテンツ等の回避策を §8.1 に明記 / §8.3 の JOIN 説明を実態に合わせて修正 / 削除確認をタイプ・トゥ・コンファーム方式に変更 §9.2 / `file://` 入力を path に正規化 §10.2 / M-Color の search_text 説明から「red」例を削除 §10.3 / settings の dangling 参照処理を §11.5 に追加 / import を部分成功方式・1件1トランザクション・payload upgrade → index_text の順序で明記 §12 / バックアップ機構を §13 として新設 (Online Backup API / data_revision / auto・pre-op・manual / リストア手順) / WAL モード下のファイルコピー禁止を §2 に明記 / 整合性テスト一覧を §15 に追加 / Q-17 / Q-18 を確定 / Q-19 を新規起票 |
 | 2026-04-26 | 0.3 | レビュー反映: export JSON の `exported_at` を JST ISO8601 に統一 §12.1 / Eager-on-Read による更新は `data_revision` を増やさない旨を §13.2 に明記 / Eager-on-Read 失敗時の扱い (5 ケース別の AppError と呼び出し元振る舞い) を §7.6 として追加 / import のトランザクション粒度を「project は 1tx、各 item は 1tx」と明確化 §12.4 / バックアップ・リストア中の操作ロック方針を §13.7 として追加 / FTS5 の MATCH 評価前絞り込みの言い切りを「実行計画次第で可能性がある」に修正 §8.3 / StorageService の writer mutex による排他制御モデルを §13.7 に明文化 / 整合性テストに T-18〜T-25 を追加 |
 | 2026-04-30 | 0.4 | ADR-0003 反映: §8.1 に trigram の 3 文字未満非ヒット制限と LIKE フォールバック戦略を追記 / 整合性テストに T-26 (短い検索語の LIKE フォールバック動作) を追加 / Q-16 (Shiki vs rehype-highlight) を §17 から削除済み |
 | 2026-04-30 | 0.5 | ADR-0005 反映: 時刻文字列の用語を **`JST_ISO8601`** (DB / JSON 用) と **`JST_FILENAME_TIMESTAMP`** (ファイル名用) に明確に分離 / §6.4 に安定ソートのタイブレーカー規約 (`ORDER BY <ts> DESC, id DESC`) を追記 / §13 のバックアップ命名で `<JST-ISO8601>` プレースホルダを `<JST_FILENAME_TIMESTAMP>` に置換 / §4 meta テーブルの `app_initialized_at` プレースホルダ表記を `<JST_ISO8601>` に統一 |
@@ -1406,7 +1406,7 @@ D-11 (Lazy Migration on Read) の文言は **Eager-on-Read** に改訂する (§
 | 2026-09-25 | 1.7 | §5 にプロジェクトの並び替えで `updated_at` を変えないことを明記 |
 | 2026-10-02 | 1.8 | §10.2 に Link のネットワーク上の場所を開く時の確認を、§11 に `modules.linkmemo.trusted_network_hosts` を追加 |
 | 2026-11-10 | 1.9 | §6.6 プロジェクト間の移動 (`core_move_item`) を追加。書き換える列、`position` と `updated_at` の扱い、`data_revision +1`、§13.2 の増分対象、§15 の T-51〜T-53 |
-| 2026-11-15 | 1.10 | ADR-0026 / ADR-0027 を反映。§10.9 キャンバスの payload v2 と v1 からの変換を追加し、末尾の参照APIの節を v2 に合わせる。エクスポートの実装を §7.6 (失敗した item を古い payload のまま書き出す) に合わせた。§7.6 を ADR-0027 と実装に合わせて書き直す (新しい版は項目ごとのエラーで起動は止めない、書き戻しの失敗でも結果を返す、上書きの拒否、エクスポートの `not_upgraded`、最初の変換の前のバックアップ。破損項目の管理画面 C-14 は未実装と明記)。§4 に `meta.payload_upgrade_backup.<module_id>`、§13.4 に `pre-payload-<module_id>-v<N>` と `pre-split-linkmemo` を追加。§7.3 の再構築コマンドと T-31 は未実装と明記。T-54〜T-56 を追加 |
+| 2026-11-15 | 1.10 | ADR-0026 / ADR-0027 を反映。§10.9 キャンバスの payload v2 と v1 からの変換を追加し、末尾の参照APIの節を v2 に合わせる。エクスポートの実装を §7.6 (失敗した item を古い payload のまま書き出す) に合わせた。§7.6 を ADR-0027 と実装に合わせて書き直す (新しいバージョンは項目ごとのエラーで起動は止めない、書き戻しの失敗でも結果を返す、上書きの拒否、エクスポートの `not_upgraded`、最初の変換の前のバックアップ。破損項目の管理画面 C-14 は未実装と明記)。§4 に `meta.payload_upgrade_backup.<module_id>`、§13.4 に `pre-payload-<module_id>-v<N>` と `pre-split-linkmemo` を追加。§7.3 の再構築コマンドと T-31 は未実装と明記。T-54〜T-56 を追加 |
 | 2026-11-18 | 1.11 | ADR-0028 を反映。§10.9 キャンバスの payload を v3 にし (回転、線の端・角・破線、パス、ブーリアン)、v2 からの変換 (回転 0 と線の既定値を足すだけ、入力は v2・結果は v3 の検証、変換できない行は v2 のまま残す) と `pre-payload-vector-v3` のバックアップを追加。末尾の参照APIの節を v3 に合わせる |
 
 ## 大きな作品と軽量な参照API（ADR-0021、ADR-0026）

@@ -1,4 +1,4 @@
-/** 開発用の画面で読み込む文書と、検証用に window へ出す口。 */
+/** 開発用の画面で読み込む文書と、検証用に window に公開する API。 */
 import { getCanvasViewSize, zoomToFit } from "../canvas/viewCommands";
 import {
   createBoolean,
@@ -93,7 +93,7 @@ export function stressDocument(frames = 40, perFrame = 50): CanvasDocument {
 }
 
 /**
- * パスを、点を囲む範囲の左上が箱の左上になるように作る (§4.12)。`subpaths` は親の座標系で渡す。
+ * パスを、点を囲む範囲の左上がボックスの左上になるように作る (§4.12)。`subpaths` は親の座標系で渡す。
  */
 function placedPath(
   id: string,

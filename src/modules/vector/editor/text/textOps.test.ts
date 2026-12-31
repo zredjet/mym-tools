@@ -20,7 +20,7 @@ function documentWith(...texts: TextNode[]): CanvasDocument {
 const textOf = (doc: CanvasDocument, id: string) => doc.nodes[id] as TextNode;
 
 describe("applyTextStyle", () => {
-  it("テキストだけに当て、同じ変更の中で大きさを求め直す", () => {
+  it("テキストだけに適用し、同じ変更の中で大きさを求め直す", () => {
     const doc = documentWith(
       createText({ id: "t1", text: "abcd", x: 100, width: 32, height: 23, align: "center" }),
     );
@@ -43,7 +43,7 @@ describe("applyTextStyle", () => {
     expect(textOf(autoWidth, "t1")).toMatchObject({ width: 128, height: 45 });
   });
 
-  it("行の高さ・字間・太さ・斜体・揃えも当てる。null の行の高さは自動", () => {
+  it("行の高さ・字間・太さ・斜体・揃えも適用する。null の行の高さは自動", () => {
     const doc = documentWith(createText({ id: "t1", text: "ab\ncd" }));
     const next = applyTextStyle(
       doc,

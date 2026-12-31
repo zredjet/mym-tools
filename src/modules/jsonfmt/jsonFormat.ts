@@ -2,7 +2,7 @@
  * JSON (RFC 8259) を検証して、空白と改行だけを組み替える。
  *
  * `JSON.parse` → `JSON.stringify` は使わない。往復させると、大きな整数の桁落ち、
- * `1.0` → `1`、`1e400` → `null`、重複したキーの消失が黙って起こるうえ、エラーの位置が
+ * `1.0` → `1`、`1e400` → `null`、重複したキーの消失が通知せずに起こるうえ、エラーの位置が
  * WebView (V8 / JavaScriptCore) ごとに違う形でしか取れないため。ここでは数値と文字列を
  * 元の書き方のまま持ち、位置を自分で数える。
  */
@@ -320,7 +320,7 @@ function parseJson(input: string): ParsedJson {
       }
       const keyOffset = pos;
       const rawKey = scanString();
-      // scanString が JSON の文字列として正しいことを確かめているので、ここの parse は失敗しない。
+      // scanString が JSON の文字列として正しいことを確認しているので、ここの parse は失敗しない。
       const key = rawKey.includes("\\") ? (JSON.parse(rawKey) as string) : rawKey.slice(1, -1);
       if (seen.has(key)) {
         duplicateKeyCount += 1;

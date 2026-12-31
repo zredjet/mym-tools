@@ -37,7 +37,7 @@ pub enum AppError {
     ModuleNotFound { module_id: String },
 
     /// `item.payload_schema_version > module.current_payload_version()` の場合 (ADR-0009 §7.3)。
-    /// 新版アプリで作ったデータを旧版アプリで開いたケース。
+    /// 新バージョンアプリで作ったデータを旧バージョンアプリで開いたケース。
     #[error(
         "unsupported future payload version: module={module_id} item_version={item_version} current_version={current_version}"
     )]

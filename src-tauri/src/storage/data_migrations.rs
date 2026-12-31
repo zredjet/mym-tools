@@ -1,7 +1,7 @@
 //! DB schema version を変えない起動時のデータ処理。
 //!
 //! - ADR-0016 限定の Link / Memo 所属移行
-//! - payload の版を上げたモジュールの、最初の変換の前のバックアップの記録 (ADR-0027)
+//! - payload のバージョンを上げたモジュールの、最初の変換の前のバックアップの記録 (ADR-0027)
 
 use std::collections::BTreeSet;
 
@@ -21,12 +21,12 @@ struct LegacyMemo {
 }
 
 /// `meta` に置く、payload の引き上げ前のバックアップの記録のキー (ADR-0027)。値は、取った
-/// バックアップがどの版への引き上げのためのものか (= そのときの `current_payload_version`)。
+/// バックアップがどのバージョンへの引き上げのためのものか (= そのときの `current_payload_version`)。
 pub(crate) fn payload_upgrade_backup_key(module_id: &str) -> String {
     format!("payload_upgrade_backup.{module_id}")
 }
 
-/// 引き上げ前のバックアップを取った版。記録が無ければ 0。
+/// 引き上げ前のバックアップを取ったバージョン。記録が無ければ 0。
 pub(crate) fn payload_upgrade_backup_version(
     conn: &mut Connection,
     module_id: &str,

@@ -9,11 +9,11 @@
  *   `auto-width` は空白も幅に数える (`white-space: pre`)
  * - 揃えは、行の幅とノードの幅 (`auto-width` は内容の幅を切り上げた値 = 求め直した後のノードの幅) から
  *   行頭の x を決める
- * - ベースラインは CSS の行の箱と同じ位置 (行の高さの中央に、アセントとディセントの差の半分を足す)
- * - 字間は計測 (`TextMeasurer`) が足す
+ * - ベースラインは CSS の行のボックスと同じ位置 (行の高さの中央に、アセントとディセントの差の半分を足す)
+ * - 字間は計測 (`TextMeasurer`) が追加する
  *
  * 描画のたびに呼ばれるので、結果をノードのオブジェクトと計測の組で覚えて使い回す
- * (文書は書き換えない約束なので、同じオブジェクトなら結果も同じ)。返す値は書き換えないこと。
+ * (文書は書き換えない規約なので、同じオブジェクトなら結果も同じ)。返す値は書き換えないこと。
  */
 import { CANVAS_LIMITS } from "../model/limits";
 import type { TextAlign, TextNode } from "../model/types";
@@ -70,7 +70,7 @@ export function textFontSpec(node: TextNode): FontSpec {
   };
 }
 
-/** 行の先頭から最初の行のベースラインまで (px)。CSS の行の箱と同じ位置にする。 */
+/** 行の先頭から最初の行のベースラインまで (px)。CSS の行のボックスと同じ位置にする。 */
 export function baselineOffset(node: TextNode, measurer: TextMeasurer): number {
   const lineHeight = lineHeightOf(node);
   const metrics = fontMetricsOf(measurer, textFontSpec(node));
@@ -85,7 +85,7 @@ interface Row {
   width: number;
 }
 
-/** 1 段落を折り返すのに使う、測り方と規則。 */
+/** 1 段落を折り返すのに使う、計測方法と規則。 */
 interface WrapContext {
   /** `wrapLimit` */
   limit: number;
@@ -111,7 +111,7 @@ const PREDICT_MARGIN = 64;
  *
  * 時間は単位の長さにほぼ比例させる (空白のない長い文字列、base64 や URL で固まらないように)。
  * 書記素クラスタへの分割と 1 文字ずつの幅は 1 回だけ求め、残りの文字列を作り直さない。
- * 行ごとに、1 文字ずつの幅の和で見積もってから、その行だけを実際に測って確かめる。見積もりがカーニングで
+ * 行ごとに、1 文字ずつの幅の和で見積もってから、その行だけを実際に測って確認する。見積もりがカーニングで
  * 外れても、行全体を測る回数は `largestFitting` の上限 (行の文字数の対数) で済む。
  */
 function breakLongUnit(
@@ -149,9 +149,9 @@ function breakLongUnit(
       estimate += width;
       end++;
     }
-    // 残りが見積もりで収まるなら、続く単位と並べられるよう呼び出し側へ返す (そこで実際の幅で確かめる)
+    // 残りが見積もりで収まるなら、続く単位と並べられるよう呼び出し側へ返す (そこで実際の幅で確認する)
     if (end === count && start > 0) return { lines, rest: text(start, count) };
-    // その行だけを実際に測って確かめる (先頭から何文字入るか)
+    // その行だけを実際に測って確認する (先頭から何文字入るか)
     const from = start;
     const probes = new Map<number, FitProbe & { text: string }>();
     const probe = (length: number) => {
@@ -185,9 +185,9 @@ function breakLongUnit(
 
 /**
  * 1 段落を折り返す。各行は入る限りの単位を持つ (貪欲法)。
- * 単位ごとの幅の和で見積もってから、行全体の実際の幅 (カーニングを含む) で確かめる。
+ * 単位ごとの幅の和で見積もってから、行全体の実際の幅 (カーニングを含む) で確認する。
  * 同じ単位の幅は計測が覚えているので、長い文でも計測の呼び出しは行の数に比例する程度で済む。
- * 見積もりが外れたときに行全体を測り直す回数は、行の単位の数の対数で抑える (`largestFitting`)。
+ * 見積もりが外れたときに行全体を再計測する回数は、行の単位の数の対数で抑える (`largestFitting`)。
  *
  * 収まるかどうかは、編集欄 (HTML) が組む幅と描画の幅の広いほうで判定する。編集欄の幅は、WebKit は単位ごとに
  * 組むので単位ごとの幅の和、Chromium は行全体の幅。描画の幅のほうが広いこともある (WebKit の字間は描画では
@@ -245,7 +245,7 @@ function wrapParagraph(paragraph: string, context: WrapContext, rows: Row[]): vo
       sums.push(estimate);
       next++;
     }
-    // 2. 行全体の実際の幅で確かめ、入る単位の数を求める (見積もりが外れても、測る回数は数の対数で済む)
+    // 2. 行全体の実際の幅で確認し、入る単位の数を求める (見積もりが外れても、測る回数は数の対数で済む)
     const probes = new Map<number, FitProbe & { line: string[] }>();
     const probe = (count: number) => {
       let result = probes.get(count);
@@ -288,7 +288,7 @@ function alignOffset(align: TextAlign, boxWidth: number, lineWidth: number): num
   return 0;
 }
 
-/** これより長い文字列の幅は、1 回のレイアウトの間だけ覚えて測り直さない (計測は長い文字列を覚えない)。 */
+/** これより長い文字列の幅は、1 回のレイアウトの間だけ覚えて再計測しない (計測は長い文字列を覚えない)。 */
 const LONG_TEXT_LENGTH = 64;
 
 /**

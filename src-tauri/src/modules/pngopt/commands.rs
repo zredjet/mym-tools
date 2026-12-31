@@ -405,7 +405,7 @@ fn lock_engine(
     }
 }
 
-/// PNGのシグネチャと IHDR から幅・高さを読み、画素数の上限をデコード前に確かめる。
+/// PNGのシグネチャと IHDR から幅・高さを読み、画素数の上限をデコード前に確認する。
 fn png_dimensions(bytes: &[u8]) -> Result<(u32, u32), AppError> {
     if !bytes.starts_with(PNG_SIGNATURE) {
         return Err(validation("PNGファイルではありません。"));

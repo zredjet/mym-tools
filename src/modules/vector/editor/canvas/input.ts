@@ -104,7 +104,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return element.closest("[contenteditable=''], [contenteditable='true']") !== null;
 }
 
-/** 日本語入力の変換中か。`keyCode === 229` は古い WebKit での変換中の印。 */
+/** 日本語入力の変換中か。`keyCode === 229` は古い WebKit での変換中のフラグ。 */
 export function isComposing(event: { isComposing?: boolean; keyCode?: number }): boolean {
   return event.isComposing === true || event.keyCode === 229;
 }

@@ -33,7 +33,7 @@ function circle(cx: number, cy: number, r: number): CubicSegment[] {
   return [0, 1, 2, 3].map((i) => arc(cx, cy, r, i));
 }
 
-/** 折れ線同士の交点 (確かめ用)。 */
+/** 折れ線同士の交点 (確認用)。 */
 function bruteForce(a: Segment, b: Segment): Point[] {
   const pa = flattenSegment(a, 1e-4);
   const pb = flattenSegment(b, 1e-4);
@@ -378,7 +378,7 @@ describe("self intersection", () => {
 // 寄り添う曲線 (レビューの例 1〜3) と打ち切り
 // ---------------------------------------------------------------------------
 
-/** a に沿って b からの符号つきの距離が変わる所 (確かめ用。b の端の外は数えない)。 */
+/** a に沿って b からの符号つきの距離が変わる箇所 (確認用。b の端の外は数えない)。 */
 function bruteCrossings(a: Segment, b: Segment, n = 4000): number[] {
   const out: number[] = [];
   let prev: number | null = null;
@@ -458,7 +458,7 @@ describe("curves running close together", () => {
     for (const a of shapes) {
       for (const eps of [1e-2, 1e-3, 1e-5]) {
         for (const tc of [0.03, 0.5, 0.97]) {
-          // b(t) = a(t) + (0, eps (tc - t)): Bernstein は 1 次式をそのまま表すので、制御点に足せばよい
+          // b(t) = a(t) + (0, eps (tc - t)): Bernstein は 1 次式をそのまま表すので、制御点に追加すればよい
           const f = (t: number) => eps * (tc - t);
           const b = cubicSegment(
             { x: a.from.x, y: a.from.y + f(0) },
@@ -593,7 +593,7 @@ function bumpPair(c: readonly number[], bend: number, scaleBy = 1) {
   return { a: make([0, 0, 0, 0]), b: make(by) };
 }
 
-/** 冪の係数の 3 次式の [0, 1] の符号の変わる所 (細かい標本と挟み撃ち)。 */
+/** 冪の係数の 3 次式の [0, 1] の符号の変わる箇所 (細かい標本と挟み撃ち)。 */
 function polyRoots(c: readonly number[]): number[] {
   const f = (t: number) => c[0]! + t * (c[1]! + t * (c[2]! + t * c[3]!));
   const out: number[] = [];
@@ -682,7 +682,7 @@ describe("curves sharing an end point", () => {
         { x: 40 + rnd() * 40, y: (rnd() - 0.5) * 30 },
         { x: 100, y: (rnd() - 0.5) * 20 },
       );
-      // 最初の 6.25 px の中で横切る所 (総当たり)
+      // 最初の 6.25 px の中で横切る箇所 (総当たり)
       const xs: number[] = [];
       let prev = Number.NaN;
       for (let i = 1; i <= 500; i++) {

@@ -56,7 +56,7 @@ function useGuidePull(rulerAxis: "x" | "y") {
   // アンマウントで取り消す (作りかけのガイド線とジェスチャーを残さない)
   useEffect(() => () => finish(true), [finish]);
 
-  // 画面 (エディタの外) から、引き出しの途中かを確かめ、取り消せるようにする (`pointerDrag.ts`、§4.4)
+  // 画面 (エディタの外) から、引き出しの途中かを確認し、取り消せるようにする (`pointerDrag.ts`、§4.4)
   useEffect(
     () =>
       registerPointerDrag({

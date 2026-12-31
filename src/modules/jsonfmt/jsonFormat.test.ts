@@ -141,7 +141,7 @@ describe("formatJson: 集計と警告", () => {
     expect(result.duplicateKeys).toHaveLength(MAX_REPORTED_DUPLICATE_KEYS);
   });
 
-  it("先頭の BOM を取り除いて知らせる", () => {
+  it("先頭の BOM を取り除いて通知する", () => {
     const result = format('﻿{"a":1}', { mode: "minify" });
     expect(result.output).toBe('{"a":1}');
     expect(result.removedBom).toBe(true);

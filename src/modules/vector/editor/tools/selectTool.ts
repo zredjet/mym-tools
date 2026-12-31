@@ -13,7 +13,7 @@
  * 状態はモジュールの変数に持つ (ツールは 1 つだけで、同時に追うポインターも 1 本だけ)。
  *
  * 回転 (§4.11.3、§4.11.4):
- * - 選択枠は `select/selectionBox.ts`。1 個だけ選んだ、ページ上の角度が 0 でない箱を持つノードは回転した枠、
+ * - 選択枠は `select/selectionBox.ts`。1 個だけ選んだ、ページ上の角度が 0 でないボックスを持つノードは回転した枠、
  *   それ以外は軸に平行な外接矩形
  * - 回転のハンドルは枠の 4 隅のすぐ外。ドラッグで回し (Shift で 15° 刻み)、角度を重ね描きする。
  *   スナップはしない。1 回のドラッグが履歴 1 件
@@ -158,7 +158,7 @@ interface ResizeDrag {
   kind: "resize";
   handle: ResizeHandle;
   ids: readonly NodeId[];
-  /** 開始時の枠。`own` があればノードの座標系 (原点が回転の前の箱の左上)、なければページ座標の外接矩形 */
+  /** 開始時の枠。`own` があればノードの座標系 (原点が回転の前のボックスの左上)、なければページ座標の外接矩形 */
   start: Rect;
   /** 押した位置とハンドルの辺の差 (`start` と同じ座標系) */
   offset: Point;
@@ -181,7 +181,7 @@ interface RotateDrag {
   /** 押した位置の、中心から見た向き (度) */
   startAngle: number;
   /**
-   * 1 個の箱を持つノードなら、開始時の自分の `rotation` (Shift で結果をそろえ、角度の表示にも使う)。
+   * 1 個のボックスを持つノードなら、開始時の自分の `rotation` (Shift で結果をそろえ、角度の表示にも使う)。
    * それ以外は null (Shift で回した量をそろえ、回した量を表示する)
    */
   rotation: number | null;
@@ -212,7 +212,7 @@ interface MarqueeDrag {
 interface GuideDragState {
   kind: "guide";
   drag: GuideDrag;
-  /** ガイド線の位置と押した位置の差 (押した所からずれずに動かす) */
+  /** ガイド線の位置と押した位置の差 (押した位置からずれずに動かす) */
   offset: number;
 }
 
@@ -349,7 +349,7 @@ function sameIds(a: readonly NodeId[], b: readonly NodeId[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
-/** Shift のクリック: 選択済みなら外し、そうでなければ足す (祖先・子孫は入れ替える)。 */
+/** Shift のクリック: 選択済みなら外し、そうでなければ追加する (祖先・子孫は入れ替える)。 */
 function toggleInSelection(store: Store, id: NodeId): void {
   const state = store.getState();
   state.setSelection(
@@ -524,7 +524,7 @@ function onPointerDown(event: CanvasPointerEvent, ctx: ToolContext): void {
     return;
   }
 
-  // 6. 何もない場所。選択の枠 (回転した枠なら回転した箱) の中なら選択を動かす
+  // 6. 何もない場所。選択の枠 (回転した枠なら回転したボックス) の中なら選択を動かす
   //    (クリックだけなら選択を解除する)。このときスコープは変えない
   const movable = transformableIds(state.doc, selection);
   const box = movable.length > 0 ? selectionBoxOf(state.doc, movable) : null;
@@ -533,15 +533,15 @@ function onPointerDown(event: CanvasPointerEvent, ctx: ToolContext): void {
     return;
   }
   if (pick.scopeId !== state.scopeId) state.setScope(pick.scopeId);
-  // 範囲選択。Shift なら今の選択に足す
+  // 範囲選択。Shift なら今の選択に追加する
   if (!event.shift) state.setSelection([]);
   pending({ kind: "marquee", scopeId: pick.scopeId, base: event.shift ? selection : [] });
 }
 
 /**
- * Shift を押してノードを押したとき (§4.5)。足すのは、ふつうのクリックで当たるノード。
- * - 選ばれていなければ足す (祖先・子孫は入れ替える)
- * - 押した所の選択済みのノードが、ふつうのクリックで当たるノードの祖先なら、それを足して祖先と入れ替える
+ * Shift を押してノードを押したとき (§4.5)。追加するのは、ふつうのクリックで当たるノード。
+ * - 選ばれていなければ追加する (祖先・子孫は入れ替える)
+ * - 押した位置の選択済みのノードが、ふつうのクリックで当たるノードの祖先なら、それを追加して祖先と入れ替える
  *   (ページ直下の frame を選んだまま、その子を Shift+クリック)
  * - それ以外の選択済みのノード (group や入れ子の frame そのものを含む) は、動かさずに離したら外す。
  *   中の子には入れ替えない。ドラッグなら選択ごと動かす
@@ -692,7 +692,7 @@ function startResize(state: EditorStore, handle: ResizeHandle, pressed: Point): 
   };
 }
 
-/** 回転の開始 (§4.11.3)。中心は 1 個の箱を持つノードなら箱の中心、それ以外は選択の外接矩形の中心。 */
+/** 回転の開始 (§4.11.3)。中心は 1 個のボックスを持つノードならボックスの中心、それ以外は選択の外接矩形の中心。 */
 function startRotate(state: EditorStore, pressed: Point): RotateDrag | null {
   const ids = handleTargets(state);
   const center = ids.length > 0 ? rotationCenter(state.doc, ids) : null;
@@ -874,7 +874,7 @@ function updateDrag(drag: Drag, start: Press, event: CanvasPointerEvent, ctx: To
         if (drag.hasText) next = fitTextNodes(next, ids, measurer);
         return next === doc || geometryWithinLimits(next, ids) ? next : null;
       };
-      // 範囲を超えるなら当てない (前の結果を残す)
+      // 範囲を超えるなら適用しない (前の結果を残す)
       state.updateGesture((doc) => recipe(doc) ?? store.getState().doc);
       setSelectOverlay({
         guides: snap ? resizeGuides(store.getState().doc, drag, snap.targets) : [],
@@ -949,7 +949,7 @@ function updateDrag(drag: Drag, start: Press, event: CanvasPointerEvent, ctx: To
 
 /**
  * 1 個の回転したノードのリサイズ (§4.11.4)。ポインターをノードの座標系に直し、第 1 段階と同じ規則
- * (`resizeRect`) で箱を求め、幅と高さだけを丸めて `resizeNodeInOwnFrame` で当てる。
+ * (`resizeRect`) でボックスを求め、幅と高さだけを丸めて `resizeNodeInOwnFrame` で適用する。
  */
 function updateOwnResize(
   drag: ResizeDrag,
@@ -974,14 +974,14 @@ function updateOwnResize(
   store.getState().updateGesture((doc) => {
     let next = resizeNodeInOwnFrame(doc, own.id, box);
     if (drag.hasText) next = fitTextNodes(next, ids, measurer);
-    // 範囲を超えるなら当てない (前の結果を残す)
+    // 範囲を超えるなら適用しない (前の結果を残す)
     return next === doc || geometryWithinLimits(next, ids) ? next : store.getState().doc;
   });
   setSelectOverlay({ guides: [] });
 }
 
 /**
- * 回転のドラッグ (§4.11.3)。開始時の文書に毎回当て直す。Shift なら、1 個の箱を持つノードは結果の角度を、
+ * 回転のドラッグ (§4.11.3)。開始時の文書に毎回適用し直す。Shift なら、1 個のボックスを持つノードは結果の角度を、
  * それ以外は回した量を 15° の倍数にする。スナップはしない。
  */
 function updateRotate(drag: RotateDrag, event: CanvasPointerEvent, ctx: ToolContext): void {

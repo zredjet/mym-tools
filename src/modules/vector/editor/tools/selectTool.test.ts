@@ -77,7 +77,7 @@ describe("クリックでの選択", () => {
     expect(s().selection).toEqual(["f"]);
   });
 
-  it("Shift で足し、選択済みなら外す", () => {
+  it("Shift で追加し、選択済みなら外す", () => {
     const { click, s } = setup();
     click(120, 70);
     click(5, 5, { shift: true });
@@ -287,7 +287,7 @@ describe("範囲選択", () => {
     expect(s().revision).toBe(0);
   });
 
-  it("Shift なら今の選択に足す。onCancel で押す前の選択に戻す", () => {
+  it("Shift なら今の選択に追加する。onCancel で押す前の選択に戻す", () => {
     const { store, down, move, up, ctx, s } = setup();
     store.getState().setSelection(["r0"]);
     down(60, 40, { shift: true });
@@ -349,7 +349,7 @@ describe("リサイズ", () => {
     expect(s().revision).toBe(1);
   });
 
-  it("§3.5 の範囲を超えるリサイズは当てない", () => {
+  it("§3.5 の範囲を超えるリサイズは適用しない", () => {
     const { click, down, move, up, s } = setup();
     click(120, 70);
     down(130, 80);
@@ -441,10 +441,10 @@ describe("ホバー", () => {
 });
 
 // ---------------------------------------------------------------------------
-// レビューで足した規則 (設計文書 v0.5)
+// レビューで追加した規則 (設計文書 v0.5)
 // ---------------------------------------------------------------------------
 
-/** ページ直下にノードを足した文書。 */
+/** ページ直下にノードを追加した文書。 */
 function withNodes(...nodes: CanvasNode[]): CanvasDocument {
   return nodes.reduce<CanvasDocument>(
     (doc, node) => insertNode(doc, node, { kind: "page", id: "p1" }),
@@ -539,7 +539,7 @@ describe("group のスコープ (§4.5)", () => {
 });
 
 describe("Shift のクリック (§4.5)", () => {
-  it("選択中の frame の子を Shift+クリックすると、子を足して frame を外す", () => {
+  it("選択中の frame の子を Shift+クリックすると、子を追加して frame を外す", () => {
     const { store, click, s } = setup();
     store.getState().setSelection(["f"]);
     click(120, 70, { shift: true });
@@ -579,7 +579,7 @@ describe("Shift のクリック (§4.5)", () => {
   it("Shift の範囲選択でも、祖先と子孫を入れ替える", () => {
     const { store, down, move, up, s } = setup();
     store.getState().setSelection(["f"]);
-    down(200, 140, { shift: true }); // f の中の何もない場所 (ハンドルから離れた所)
+    down(200, 140, { shift: true }); // f の中の何もない場所 (ハンドルから離れた位置)
     move(125, 75, { shift: true });
     up(125, 75, { shift: true });
     expect(s().selection).toEqual(["r1", "grp"]);
@@ -590,7 +590,7 @@ describe("Shift のクリック (§4.5)", () => {
     expect(s().selection).toEqual(["grp"]);
   });
 
-  it("選ばれていないノードを足すとき、その子孫が選ばれていれば入れ替える", () => {
+  it("選ばれていないノードを追加するとき、その子孫が選ばれていれば入れ替える", () => {
     const { store, click, s } = setup();
     store.getState().setSelection(["r2"]);
     click(160, 90, { shift: true }); // l1 → ふつうのクリックでは grp
@@ -793,7 +793,7 @@ describe("スコープの frame の範囲選択", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2 回目のレビューで足した規則
+// 2 回目のレビューで追加した規則
 // ---------------------------------------------------------------------------
 
 describe("ドロップ先の基準 (§4.6)", () => {
@@ -840,7 +840,7 @@ describe("ドロップ先の基準 (§4.6)", () => {
   });
 
   it("frame のラベルをつかんだら、押した点の下と違う frame に入ったときだけ付け替える", () => {
-    // ラベル (105, 40) は frame g (90..290, 20..60) の上。h は離れた所の frame
+    // ラベル (105, 40) は frame g (90..290, 20..60) の上。h は離れた位置の frame
     const doc = withNodes(
       createFrame({ id: "g", x: 90, y: 20, width: 200, height: 40 }),
       createFrame({ id: "h", x: 700, y: 400, width: 600, height: 500 }),
@@ -887,7 +887,7 @@ describe("押してからの取消 (§4.5)", () => {
       assets: {},
     };
     const { store, ctx, down, move, s } = setup(doc);
-    store.getState().setSelection(["n5000"]); // (0, 50)。押す点のハンドルにかからない所
+    store.getState().setSelection(["n5000"]); // (0, 50)。押す点のハンドルにかからない箇所
     down(0.5, 0.5, { alt: true }); // n0 を選び直す
     move(50.5, 300.5, { alt: true });
     expect(s().selection).toEqual(["n0"]);

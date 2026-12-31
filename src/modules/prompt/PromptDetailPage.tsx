@@ -1,5 +1,5 @@
 /**
- * M-Prompt 詳細 / 変数差し込みプレビュー (`docs/ui-design.md` §6.3 P-2 / §8.5)。
+ * M-Prompt 詳細 / 変数の埋め込みプレビュー (`docs/ui-design.md` §6.3 P-2 / §8.5)。
  *
  * Phase 1 PR-L:
  * - 変数フォーム (検出した `{{name}}` ごとに input)
@@ -12,7 +12,7 @@
  *
  * 1. **プレビューは常に `renderPromptTemplate(body, variables)` を直接表示** する
  *    (旧実装は `preview === "" ? body : preview` で fallback していたが、`{{name}}`
- *    に空文字を差し込んだ場合に「rendered は空」「コピーは空」「画面は raw」と
+ *    に空文字を埋め込んだ場合に「rendered は空」「コピーは空」「画面は raw」と
  *    ずれる不整合があった、PR #33 codex P2)
  * 2. **load エラーと action (copy) エラーを分離** する。load 失敗のみ fatal panel に
  *    遷移し、copy 失敗は inline alert で通知してページは生かす (PR #33 codex P2)
@@ -71,7 +71,7 @@ export function PromptDetailPage() {
 
   const detectedVars = useMemo(() => extractPromptVariables(body), [body]);
 
-  // プレビューは pure function で同期計算 (codex P2 対応: 空文字差し込み時も
+  // プレビューは pure function で同期計算 (codex P2 対応: 空文字挿入時も
   // 「コピー値 == 表示値」となる)
   const preview = useMemo(() => renderPromptTemplate(body, variables), [body, variables]);
 
@@ -191,7 +191,7 @@ export function PromptDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <h2 className="text-[11px] font-semibold tracking-[0.05em] text-[var(--fg-subtle)] uppercase">
-              {detectedVars.length > 0 ? "プレビュー (差し込み後)" : "本文"}
+              {detectedVars.length > 0 ? "プレビュー (挿入後)" : "本文"}
             </h2>
             {/* Markdown / Raw 表示トグル (`docs/ui-design.md` §6.3 P-2) */}
             <div className="flex overflow-hidden rounded-[var(--radius)] border border-[var(--border)]">

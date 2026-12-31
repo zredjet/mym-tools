@@ -1,11 +1,11 @@
-//! 走査するフォルダ (ルート) を確かめる (ADR-0025)。
+//! 走査するフォルダ (ルート) を確認する (ADR-0025)。
 //!
 //! ネットワーク上の場所には触らない。Windows ではネットワーク上のパスに触れた時点で SMB 接続が
-//! 走り、サインイン情報 (NTLM 認証) がサーバへ送られるため、次を確かめてからファイルシステムに触る。
+//! 走り、サインイン情報 (NTLM 認証) がサーバへ送られるため、次を確認してからファイルシステムに触る。
 //!
 //! - パスの文字列 (UNC・device path)
 //! - パスに含まれるリンク (シンボリックリンク・ジャンクション) の行き先。リンクは辿らずに
-//!   `read_link` でリンク自体から行き先を読み、確かめてから次の部分へ進む
+//!   `read_link` でリンク自体から行き先を読み、確認してから次の部分へ進む
 //! - ドライブ (Windows は `GetDriveTypeW`)。macOS は解決したパスの `statfs`
 
 use std::ffi::OsString;
@@ -24,7 +24,7 @@ const MAX_LINKS: usize = 40;
 const NETWORK_REASON: &str =
     "ネットワーク上の場所は対象外です。ローカルのフォルダを指定してください。";
 
-/// 確かめたルート。`path` はリンクを解決したパスで、走査はこちらをたどる
+/// 確認したルート。`path` はリンクを解決したパスで、走査はこちらをたどる
 #[derive(Debug)]
 pub(super) struct Root {
     pub path: PathBuf,
@@ -54,7 +54,7 @@ pub(super) fn validate_root(root_path: &str) -> Result<Root, AppError> {
     Ok(Root { path, metadata })
 }
 
-/// パスの部分。リンクの行き先を差し込めるよう、借用しない形で持つ
+/// パスの部分。リンクの行き先を設定できるよう、借用しない形で持つ
 enum Part {
     Prefix(OsString),
     Root,
@@ -79,9 +79,9 @@ fn push_parts(pending: &mut Vec<Part>, path: &Path) {
 
 /// パスに含まれるリンクを、行き先に触らずに 1 つずつ解決する。
 ///
-/// 部分ごとに `symlink_metadata` (リンクを辿らない) で確かめ、リンクなら `read_link` で行き先を
+/// 部分ごとに `symlink_metadata` (リンクを辿らない) で確認し、リンクなら `read_link` で行き先を
 /// 読む。行き先がネットワーク上の場所なら、そこへ触る前に拒否する。ドライブが変わる時は、
-/// そのドライブに触る前に確かめる。`..` はリンクを解決した後のパスの親として扱う (OS と同じ)。
+/// そのドライブに触る前に確認する。`..` はリンクを解決した後のパスの親として扱う (OS と同じ)。
 fn resolve_links(root: &Path) -> Result<PathBuf, AppError> {
     let mut pending = Vec::new();
     push_parts(&mut pending, root);

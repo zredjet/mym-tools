@@ -142,7 +142,7 @@ export function insertionParent(
   return current;
 }
 
-/** ノードを引く。`toString` のような ID で `Object.prototype` のものを拾わない。 */
+/** ノードを引く。`toString` のような ID で `Object.prototype` のものを取得しない。 */
 export function getNode(doc: CanvasDocument, id: NodeId): CanvasNode | undefined {
   return hasOwn(doc.nodes, id) ? doc.nodes[id] : undefined;
 }

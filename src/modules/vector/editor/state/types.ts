@@ -108,7 +108,7 @@ export interface EditorActions {
   setScope(id: NodeId | null): void;
   /**
    * ツールを切り替える。点の編集中は、`pathEdit` とペン (`pen`) 以外へ切り替えると点の編集を終える
-   * (ペンへの切替だけは、同じパスに輪郭を足すため `editingPathId` を残す。§4.13.1)
+   * (ペンへの切替だけは、同じパスに輪郭を追加するため `editingPathId` を残す。§4.13.1)
    */
   setTool(id: ToolId): void;
   setViewport(viewport: Viewport): void;

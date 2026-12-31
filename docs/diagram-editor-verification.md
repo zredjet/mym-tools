@@ -56,7 +56,7 @@ CSP 違反は service worker の 1 件だけで、MathJax の bundle による `
 
 ### ページを移すキー
 
-32.6.2 から、選択が無い時の Shift+矢印はフォーカスの移動になり、ページの移動は Ctrl (macOS は ⌘) + Shift+矢印になった (上流の `EditorUi.createKeyHandler` の変更)。検証は `browser-support.mjs` の版ごとの期待値 `pageMoveKey` で、版に合ったキーを押す。アプリの側では上書きしない。
+32.6.2 から、選択が無い時の Shift+矢印はフォーカスの移動になり、ページの移動は Ctrl (macOS は ⌘) + Shift+矢印になった (上流の `EditorUi.createKeyHandler` の変更)。検証は `browser-support.mjs` のバージョンごとの期待値 `pageMoveKey` で、バージョンに合ったキーを押す。アプリの側では上書きしない。
 
 ### Undo / Redo
 
@@ -85,7 +85,7 @@ CSP 違反は service worker の 1 件だけで、MathJax の bundle による `
 | undo | 2,347ms | 823ms |
 | redo | 212ms | 87ms |
 
-保存 XML は入力の 1.166 倍 (990,731 bytes) で、1 MiB 以内。両版で同じ。32.7.4 は読込と undo が約 3 倍速い (32.3.0 の forward reference の decode の線形化など)。
+保存 XML は入力の 1.166 倍 (990,731 bytes) で、1 MiB 以内。両バージョンで同じ。32.7.4 は読込と undo が約 3 倍速い (32.3.0 の forward reference の decode の線形化など)。
 
 検証の成果物は `.generated/drawio-verification/` に置く:
 - 結果の JSON
@@ -94,7 +94,7 @@ CSP 違反は service worker の 1 件だけで、MathJax の bundle による `
 
 ## macOS 実アプリ
 
-既存データから分離するため、identifier `com.zredjet.mymtools.drawioqa20261120` (製品名 `MyMyTools Drawio QA`) の release `.app` を 31.5.3 と 32.7.4 でビルドし、実際の WKWebView とネイティブダイアログで確かめた。identifier と製品名は `npm run tauri -- build --config '{"identifier":…,"productName":…}'` で上書きし、`tauri.conf.json` は変えていない。
+既存データから分離するため、identifier `com.zredjet.mymtools.drawioqa20261120` (製品名 `MyMyTools Drawio QA`) の release `.app` を 31.5.3 と 32.7.4 でビルドし、実際の WKWebView とネイティブダイアログで確認した。identifier と製品名は `npm run tauri -- build --config '{"identifier":…,"productName":…}'` で上書きし、`tauri.conf.json` は変えていない。
 
 31.5.3 のビルドで次の 2 ページの図を作って保存し、32.7.4 のビルドで開き直した:
 - 1 ページ目: AWS (Lambda)、Azure (Virtual Machine、画像)、GCP (Compute Engine)、Kubernetes (Pod)、BPMN (タスク) と、接続点を固定した (`exitX` / `entryX` など。1 本は途中点つき) 4 本の直角の edge
@@ -119,9 +119,9 @@ CSP 違反は service worker の 1 件だけで、MathJax の bundle による `
 - キャンバスの埋め込み画像は PNG / JPEG / WebP だけなので、SVG の画像 (`data:image/svg+xml`) を含む書出しは「画像の形式と内容が一致しません」で拒否される。
 - 色を変えられる SVG 画像 (style `editableCssRules`) は、draw.io 30.3.13 から `<symbol>` と CSS 変数 (`--mx-r0` など) で書き出される。キャンバスの SVG ポリシーは CSS 変数の宣言を受け付けないため「未対応のCSS属性です: --mx-r0」で拒否される。
 
-ページタブのドラッグによる並べ替えは、Tauri の OS ファイルドロップ処理のため 31.4.1 から実アプリで動かない (#149 の記録)。今回の実アプリでは確かめていない。
+ページタブのドラッグによる並べ替えは、Tauri の OS ファイルドロップ処理のため 31.4.1 から実アプリで動かない (#149 の記録)。今回の実アプリでは確認していない。
 
-実アプリ (WKWebView) で外部通信 0 件を直接測る手段は release build に無い。editor CSP (`connect-src 'self'` など) が同じであることと、上の実ブラウザ検証で確かめている。
+実アプリ (WKWebView) で外部通信 0 件を直接測る手段は release build に無い。editor CSP (`connect-src 'self'` など) が同じであることと、上の実ブラウザ検証で確認している。
 
 ## portable ZIP / サイズ
 
@@ -153,8 +153,8 @@ CI の値のうち、31.5.3 の列は main (commit `adc3cdb`、run 44686278984) 
 
 32.6.10 も GHSA-55cm-f4p8-xq88 と DOMPurify の 3 件の修正を含み、stencil と MathJax の構成、ページを移すキーも 32.7.4 と同じである。戻す場合は次を変える:
 - `DRAWIO_VERSION` / `DRAWIO_COMMIT` を 32.6.10 にし、`DRAWIO_DOMPURIFY_VERSION` を 3.4.17 にする。
-- `browser-support.mjs` の期待値表に 32.6.10 の行を足す (`pageMoveKey` は 32.7.4 と同じ)。
-- SVG 取込変換の fixture を 32.6.10 の書出しで足す。
+- `browser-support.mjs` の期待値表に 32.6.10 の行を追加する (`pageMoveKey` は 32.7.4 と同じ)。
+- SVG 取込変換の fixture を 32.6.10 の書出しで追加する。
 
 ## 再実行
 
@@ -173,6 +173,6 @@ npm run test:diagram:browser
 31.5.3 で基準を取り直す手順:
 
 1. `git -C vendor/drawio fetch --depth 1 origin 0f419a92c769adb5fb20f2b18053a5ae8c7e4993` を実行し、同じ commit を `checkout --detach` する。
-2. `scripts/drawio/prepare-assets.mjs` と `PreConfig.js` を更新前の版に戻す (`browser-support.mjs` には 31.5.3 の行が残っている)。
+2. `scripts/drawio/prepare-assets.mjs` と `PreConfig.js` を更新前のバージョンに戻す (`browser-support.mjs` には 31.5.3 の行が残っている)。
 3. 同じコマンドを実行する。
 4. 終わったら元に戻す。

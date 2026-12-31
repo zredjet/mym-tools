@@ -103,7 +103,7 @@ function setup(doc: CanvasDocument = rotatedDoc(), zoom = 1) {
 
 beforeEach(() => resetSelectTool());
 
-/** ノードの座標系の点 (ページ座標へ写す)。 */
+/** ノードの座標系の点 (ページ座標へ変換する)。 */
 function onNode(doc: CanvasDocument, id: NodeId, local: Point): Point {
   return applyToPoint(nodePageMatrix(doc, id), local);
 }
@@ -150,7 +150,7 @@ describe("回転のハンドル (§4.11.3)", () => {
     // 角のハンドルの上: 左上のハンドル (-135°) に 30° を足すと -105° → 上下のカーソルに近い
     t.move(onNode(doc, "r", { x: 2, y: 2 }), { clickCount: 0 });
     expect(t.setCursor).toHaveBeenLastCalledWith("ns-resize");
-    // 角から 16 画面 px より遠い所は回転のハンドルではない
+    // 角から 16 画面 px より遠い箇所は回転のハンドルではない
     t.move(onNode(doc, "r", { x: 115, y: 65 }), { clickCount: 0 });
     expect(t.setCursor).toHaveBeenLastCalledWith(null);
   });
@@ -335,10 +335,10 @@ describe("回転した枠のリサイズ (§4.11.4)", () => {
 });
 
 describe("回転した選択の移動と当たり", () => {
-  it("回転した枠の外接矩形の中でも、回転した箱の外の何もない場所は選択を解除する", () => {
+  it("回転した枠の外接矩形の中でも、回転したボックスの外の何もない場所は選択を解除する", () => {
     const t = setup();
     t.s().setSelection(["r"]);
-    // 外接矩形の左上の隅 (回転した箱の外)
+    // 外接矩形の左上の隅 (回転したボックスの外)
     const bounds = getNodeCorners(t.s().doc, "r")!;
     const minX = Math.min(...bounds.map((p) => p.x));
     const minY = Math.min(...bounds.map((p) => p.y));

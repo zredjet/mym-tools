@@ -5,7 +5,7 @@
 //! - **PR-C**: `operations: Arc<OperationRegistry>` (ADR-0009 §2.2)
 //! - **PR-D (本 PR)**: `storage: Arc<dyn StorageService>` (`module-contract.md` §5.1 / `data-model.md` §13)
 //!
-//! `AppState` 自体は `Send + Sync` (中身が `Arc` で包まれているため)。`tauri::State<'_, AppState>`
+//! `AppState` 自体は `Send + Sync` (内容が `Arc` でラップされているため)。`tauri::State<'_, AppState>`
 //! を `#[tauri::command]` の引数に取る形でアクセスする。
 
 use std::collections::HashMap;
@@ -18,7 +18,7 @@ use crate::storage::StorageService;
 
 /// アプリケーション全体の共有状態。
 pub struct AppState {
-    /// `module_id` → `ModuleBackend` の引き当て表。
+    /// `module_id` → `ModuleBackend` の対応表。
     /// `modules::registry::module_backends()` を `id()` をキーに詰め直して構築する
     /// (`build()` 関数参照)。
     pub modules: HashMap<&'static str, Arc<dyn ModuleBackend>>,

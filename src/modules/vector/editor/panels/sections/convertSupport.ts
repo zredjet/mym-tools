@@ -6,10 +6,10 @@
  * `SVG_CONVERT_ACTIONS` に自分の操作を書く (一覧への読み込みは済んでいる)。このファイルだけを読み込み、
  * `convertActions.ts` は読み込まない (循環させないため)。
  *
- * 操作の約束:
+ * 操作の規約:
  * - `availability` は選択や文書が変わるたびに呼ばれる (パネルの描画)。軽い判定だけにし、重い計算 (演算の結果
  *   を求めるなど) は `run` の中で行う。出さないなら null、出して押せないなら `{ enabled: false, reason }`
- * - `run` は履歴に 1 件だけ積む (`applyConvertChange`)。当てられないときは文書を変えず、`refuseConvert` で
+ * - `run` は履歴に 1 件だけ積む (`applyConvertChange`)。適用できないときは文書を変えず、`refuseConvert` で
  *   理由を出す
  * - 点の編集中 (`editingPathId`) は、どの操作も出さない (一覧の側で除く。§4.13.3)
  */
@@ -47,7 +47,7 @@ export interface ConvertAction {
   run(store: ConvertStore): void;
 }
 
-/** 当てなかった理由を画面に出す (キャンバスの下に浮かせる知らせ。取込の知らせと同じ場所)。 */
+/** 当てなかった理由を画面に出す (キャンバスの下に浮かせる通知。取込の通知と同じ場所)。 */
 export function refuseConvert(message: string): void {
   showImportNotice({ tone: "error", message });
 }

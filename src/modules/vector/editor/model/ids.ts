@@ -10,7 +10,7 @@ export function hasOwn(record: object, key: string): boolean {
 
 /**
  * 表 (`nodes` / `assets`) から自分のプロパティだけを引く。
- * `constructor` や `toString` のような ID で `Object.prototype` のものを拾わない。
+ * `constructor` や `toString` のような ID で `Object.prototype` のものを取得しない。
  */
 export function getOwn<T>(record: Record<string, T>, key: string): T | undefined {
   return hasOwn(record, key) ? record[key] : undefined;

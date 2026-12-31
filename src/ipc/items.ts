@@ -3,7 +3,7 @@
  * (`src-tauri/src/commands/items.rs`)。
  *
  * `module_id` を引数で渡し、バックエンド側で `state.modules` から `ModuleBackend` を
- * 引き当てる。フロントは ID 文字列だけ持って各 IPC を呼ぶ設計
+ * 検索する。フロントは ID 文字列だけ持って各 IPC を呼ぶ設計
  * (`module-contract.md` §6.2: `core_*` は Shell / 共通フックからのみ呼ぶ)。
  */
 import { invoke } from "@tauri-apps/api/core";

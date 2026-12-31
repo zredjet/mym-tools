@@ -61,7 +61,7 @@ describe("window close coordinator", () => {
     const confirmed = { preventDefault: vi.fn() };
     await handleCloseRequested(confirmed, closeWindow);
     expect(confirmed.preventDefault).not.toHaveBeenCalled();
-    // 次の閉じる要求はまた確かめる
+    // 次の閉じる要求はまた確認する
     const next = { preventDefault: vi.fn() };
     await handleCloseRequested(next, closeWindow);
     expect(next.preventDefault).toHaveBeenCalledOnce();

@@ -1,8 +1,8 @@
 // 同梱 Mermaid を実ブラウザ (Chromium) で動かす確認。アプリやデータベースには触れない。
-// 単体テストは Mermaid をモックしているので、版を上げた時はこれで実際の描画を確かめる。
+// 単体テストは Mermaid をモックしているので、バージョンを上げた時はこれで実際の描画を確認する。
 // 本番と同じ vite build の出力を、アプリの CSP を付けて 127.0.0.1 から配信し、
 // src/modules/mermaid の renderMermaid / renderMermaidPng に見本の図を通す。
-// 結果は .generated/mermaid-verification/<版>/ に出し、版ごとの PNG を compare.html で並べる。
+// 結果は .generated/mermaid-verification/<バージョン>/ に出し、バージョンごとの PNG を compare.html で並べる。
 import { Buffer } from "node:buffer";
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
@@ -226,7 +226,7 @@ if (failures.length > 0) {
   process.exitCode = 1;
 }
 
-/** 出力済みの版をすべて並べた比較ページを作り直す。 */
+/** 出力済みのバージョンをすべて並べた比較ページを作り直す。 */
 function writeCompareHtml() {
   const versions = readdirSync(OUTPUT)
     .filter((name) => existsSync(resolve(OUTPUT, name, "result.json")))
@@ -247,7 +247,7 @@ function writeCompareHtml() {
   ).join("\n");
   writeFileSync(
     resolve(OUTPUT, "compare.html"),
-    `<!doctype html><html lang="ja"><meta charset="utf-8"><title>Mermaid の版の比較</title>
+    `<!doctype html><html lang="ja"><meta charset="utf-8"><title>Mermaid のバージョンの比較</title>
 <style>body{font:13px system-ui;margin:16px}td,th{border:1px solid #ccc;padding:6px;vertical-align:top}
 th{text-align:left;white-space:nowrap}img{max-width:640px}</style>
 <table><tr><th></th>${versions.map((version) => `<th>${version}</th>`).join("")}</tr>

@@ -94,7 +94,7 @@ export function alignNodes(
   const frame = only === undefined ? null : getCoordinateFrame(doc, only);
   const parent = only === undefined ? null : getParent(doc, only);
   if (only !== undefined && frame && parent && !isTranslation(parentMatrix(doc, parent))) {
-    // 回転した frame の中の 1 個は、frame の座標系で frame の箱に揃える
+    // 回転した frame の中の 1 個は、frame の座標系で frame のボックスに揃える
     const b = getLocalBounds(doc, only);
     if (!b) return doc;
     const d = alignDelta(kind, { x: 0, y: 0, width: frame.width, height: frame.height }, b);

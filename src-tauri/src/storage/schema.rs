@@ -89,7 +89,7 @@ CREATE TRIGGER trg_items_fts_ai AFTER INSERT ON items BEGIN
   VALUES (new.id, new.project_id, new.module_id, new.search_text);
 END;
 
--- position だけの更新 (並び替え) では発火させない。items_fts が写す列だけを見る (ADR-0022)
+-- position だけの更新 (並び替え) では発火させない。items_fts が参照する列だけを見る (ADR-0022)
 CREATE TRIGGER trg_items_fts_au AFTER UPDATE OF project_id, module_id, search_text ON items BEGIN
   UPDATE items_fts SET
     project_id  = new.project_id,
@@ -164,7 +164,7 @@ pub const MIGRATIONS: &[Migration] = &[
             UPDATE meta SET value = '2' WHERE key = 'db_schema_version';
         "#,
     },
-    // v2 → v3: FTS 更新トリガを items_fts が写す列の更新だけに絞る (ADR-0022)。
+    // v2 → v3: FTS 更新トリガを items_fts が参照する列の更新だけに絞る (ADR-0022)。
     // 旧トリガは position だけの更新でも発火し、UNINDEXED の item_id で items_fts を
     // 全件走査していた (並び替えが O(N²))。DROP と CREATE を同じ tx に置き、既存行は書き換えない
     Migration {

@@ -26,7 +26,7 @@ export interface AppSettingsSnapshot {
   rowDensity: RowDensitySetting;
   moduleEnabled: Partial<Record<ModuleId, boolean>>;
   collapsedModuleCategories: string[];
-  /** `modules.<id>` の中身。コアは解釈せず、各モジュールが自分のキーを読み書きする (§11.2) */
+  /** `modules.<id>` の内容。コアは解釈せず、各モジュールが自分のキーを読み書きする (§11.2) */
   moduleSettings: Record<string, Record<string, unknown>>;
 }
 

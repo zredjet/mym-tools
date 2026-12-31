@@ -7,19 +7,19 @@
  * たびに読み直さない。塗りも線もない形は形を読まない。長すぎる値と読めない値は宣言がないものとして扱う。
  *
  * `convertSvg(svg, options)`:
- * - 結果の座標は「埋め込み SVG のノードの座標系」(箱の左上が原点、回転の前)。見た目の基準は今の描画
- *   (`<image preserveAspectRatio="none">` で箱に引き伸ばしたもの): ルートの `viewBox` を箱へ縦横別々に
+ * - 結果の座標は「埋め込み SVG のノードの座標系」(ボックスの左上が原点、回転の前)。見た目の基準は今の描画
+ *   (`<image preserveAspectRatio="none">` でボックスに引き伸ばしたもの): ルートの `viewBox` をボックスへ縦横別々に
  *   引き伸ばす。`viewBox` がなければ、ルートの `width` / `height` (なければアセットの大きさ) を座標系にする
  * - 断片の根は group 1 個 (子が 1 個でも)。名前・表示・ロック・不透明度は置く側 (`place.ts`) が決める
  * - 対応 (§4.17): `g` と `a` は group (子が 1 個なら作らない)、`path` `polyline` `polygon` はパス、`rect` は
  *   矩形 (角丸の縦横が違えばパス)、`circle` `ellipse` は楕円、`line` は線、`text` `tspan` はテキスト
  *   (位置を指定した `tspan` ごとに 1 行、`auto-width`)、`use` と `symbol` は展開、入れ子の `svg` は viewBox の
- *   変換を掛けて中身を展開する (切り抜きは落とす)
- * - 変換: パスと線は点に掛ける (厳密)。矩形・楕円は平行移動・回転・縦横の拡大 (反転を含む) だけなら箱と
+ *   変換を掛けて内容を展開する (切り抜きは落とす)
+ * - 変換: パスと線は点に掛ける (厳密)。矩形・楕円は平行移動・回転・縦横の拡大 (反転を含む) だけならボックスと
  *   `rotation` に、傾斜があれば (回転と縦横の違う拡大の組み合わせを含む) パスにする。テキストは位置・回転・
  *   フォントサイズを近似する
  * - 線の太さと破線の長さには、変換の拡大率 (行列式の絶対値の平方根) を掛ける
- * - 塗りも線もない形は作らない。`display: none` と `visibility: hidden` の要素は黙って飛ばす
+ * - 塗りも線もない形は作らない。`display: none` と `visibility: hidden` の要素は通知せずに飛ばす
  *
  * 返すもの: `{ ok: true, fragment, dropped }` か、変換しない理由 (`invalid`: SVG ポリシーを通らない・読めない、
  * `empty`: 変換できる形が 1 つもない、`tooLarge`: 要素の展開かノードの数が上限を超える)。
@@ -108,7 +108,7 @@ import {
 
 /**
  * 変換の仕事の量の上限 (単位は下の `WORK_*`)。要素をたどる回数 (`use` の展開を含む) と、展開のたびに行う
- * 読み取り (テキストの `tspan` と文字、パスの点、長い属性の字句) を合わせて数え、超えたら `tooLarge` で断る。
+ * 読み取り (テキストの `tspan` と文字、パスの点、長い属性の字句) を合わせて数え、超えたら `tooLarge` で拒否する。
  * 巨大な展開や、展開のたびに重い要素を読み直す入力で止まらないように。
  */
 export const MAX_WORK = 300_000;
@@ -118,7 +118,7 @@ const WORK_ELEMENT = 1;
 const WORK_TEXT_ELEMENT = 8;
 /** 属性やテキストの文字をこの数だけ読むごとに 1 */
 const WORK_CHARS = 256;
-/** 作るパスの点をこの数だけ写すごとに 1 */
+/** 作るパスの点をこの数だけ変換するごとに 1 */
 const WORK_POINTS = 16;
 /** `use` の入れ子の深さの上限。 */
 export const MAX_USE_DEPTH = 32;
@@ -132,7 +132,7 @@ class TooLarge extends Error {}
 // ---------------------------------------------------------------------------
 
 export interface SvgConvertOptions {
-  /** 埋め込み SVG のノードの箱の大きさ (回転の前) */
+  /** 埋め込み SVG のノードのボックスの大きさ (回転の前) */
   width: number;
   height: number;
   /** アセットの大きさ (`viewBox` もルートの `width` / `height` もないときの座標系) */
@@ -420,7 +420,7 @@ class Converter {
     const viewport = viewBox ? { width: viewBox.width, height: viewBox.height } : { width, height };
     const ids = this.visitChildren(element, { m, style, viewport, depth: context.depth });
     const overflow = nonInheritedValue(element, "overflow")?.toLowerCase();
-    // 切り抜きは、中身が viewport (x, y, width, height) からはみ出すときだけ落とすものに数える
+    // 切り抜きは、内容が viewport (x, y, width, height) からはみ出すときだけ落とすものに数える
     if (ids.length > 0 && overflow !== "visible" && overflow !== "auto") {
       const viewportSpace = multiply(
         multiply(context.m, isSymbol ? IDENTITY : this.transformOf(element)),
@@ -522,7 +522,7 @@ class Converter {
     return { kind: "color", color: color.color, alpha: color.alpha };
   }
 
-  /** 塗りの §3 の値。グラデーションはノードの箱 (`space`) に写す。 */
+  /** 塗りの §3 の値。グラデーションはノードのボックス (`space`) に変換する。 */
   private paint(
     spec: PaintSpec,
     opacity: number,
@@ -783,7 +783,7 @@ class Converter {
         opacity: 1,
         fill: null,
       });
-      // ベースラインを合わせる: 箱の上の辺 (揃えの基準の点) を、行の基準点からベースラインまで上へずらす
+      // ベースラインを合わせる: ボックスの上の辺 (揃えの基準の点) を、行の基準点からベースラインまで上へずらす
       const baseline = baselineOffset(node, this.measurer);
       const rad = (rotation * Math.PI) / 180;
       node = { ...node, x: p.x + baseline * Math.sin(rad), y: p.y - baseline * Math.cos(rad) };
@@ -999,7 +999,7 @@ interface BoxGeometryResult {
 }
 
 /**
- * 矩形・楕円を、変換 `m` の後の箱と回転で表す。傾斜がある、角丸を 1 つの値で表せない、反転して破線がある
+ * 矩形・楕円を、変換 `m` の後のボックスと回転で表す。傾斜がある、角丸を 1 つの値で表せない、反転して破線がある
  * (破線の向きが逆になる) なら null (パスにする)。
  */
 function boxNodeGeometry(
@@ -1039,7 +1039,7 @@ function boxNodeGeometry(
   };
 }
 
-/** 利用者の座標 → ノードの箱を 0〜1 に正規化した座標。箱の大きさが 0 なら null。 */
+/** 利用者の座標 → ノードのボックスを 0〜1 に正規化した座標。ボックスの大きさが 0 なら null。 */
 function userToBoxMatrix(box: BoxGeometryResult, m: Matrix): Matrix | null {
   if (!(box.width > 0 && box.height > 0)) return null;
   const toBox = multiply(
@@ -1050,7 +1050,7 @@ function userToBoxMatrix(box: BoxGeometryResult, m: Matrix): Matrix | null {
   return inverse ? multiply(inverse, m) : null;
 }
 
-/** テキストの objectBoundingBox の近似: ノードの箱を利用者の座標へ戻した外接矩形。 */
+/** テキストの objectBoundingBox の近似: ノードのボックスを利用者の座標へ戻した外接矩形。 */
 function approximateTextBox(node: TextNode, m: Matrix): Rect | null {
   const inverse = invert(m);
   if (!inverse || !(node.width > 0 && node.height > 0)) return null;
@@ -1139,7 +1139,7 @@ function fitSingleText(node: TextNode, measurer: TextMeasurer): TextNode {
 // 入口
 // ---------------------------------------------------------------------------
 
-/** テキストの字の範囲の近似 (行の箱ではなく、ベースラインから上へ 0.8 em、下へ 0.2 em)。 */
+/** テキストの字の範囲の近似 (行のボックスではなく、ベースラインから上へ 0.8 em、下へ 0.2 em)。 */
 function textInkBounds(node: TextNode, measurer: TextMeasurer): Rect {
   const baseline = baselineOffset(node, measurer);
   const m = nodeMatrix(node.x, node.y, node.width, node.height, node.rotation);
@@ -1180,7 +1180,7 @@ function leafExtents(doc: CanvasDocument, id: NodeId, measurer: TextMeasurer): R
   ];
 }
 
-/** 矩形の 4 隅を行列で写したものの外接矩形。 */
+/** 矩形の 4 隅を行列で変換したものの外接矩形。 */
 function mappedRect(m: Matrix, rect: Rect): Rect {
   const corners = [
     { x: rect.x, y: rect.y },
@@ -1207,7 +1207,7 @@ function rectInside(rect: Rect, width: number, height: number): boolean {
 }
 
 /**
- * 結果の形が箱 (0〜width, 0〜height) の外へはみ出すか。今の描画は埋め込み SVG を箱で切り抜いているので、
+ * 結果の形がボックス (0〜width, 0〜height) の外へはみ出すか。今の描画は埋め込み SVG をボックスで切り抜いているので、
  * はみ出した部分は変換すると見えるようになる。
  */
 function overflowsBox(
@@ -1224,7 +1224,7 @@ function overflowsBox(
 
 /**
  * テキストの向き (度)。テキストは鏡像を表せないので、行列の反転を除き、テキストの下向き (自分の y 軸) が
- * 行列で写した y 軸の向きになる角度にする (左右反転したテキストは正立した文字になる)。
+ * 行列で変換した y 軸の向きになる角度にする (左右反転したテキストは正立した文字になる)。
  */
 function textRotation(m: Matrix): number {
   const down = { x: m.c, y: m.d };
@@ -1232,7 +1232,7 @@ function textRotation(m: Matrix): number {
   return cleanRotation((Math.atan2(-down.x, down.y) * 180) / Math.PI);
 }
 
-/** ルートの座標系 (利用者の座標 → 箱) と viewport。 */
+/** ルートの座標系 (利用者の座標 → ボックス) と viewport。 */
 function rootSpace(
   root: Element,
   options: SvgConvertOptions,

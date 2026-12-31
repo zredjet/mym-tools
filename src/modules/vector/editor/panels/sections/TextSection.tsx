@@ -1,10 +1,10 @@
 /**
- * プロパティパネルの文字の節 (§5.3 / §5.7)。選択の中のテキストだけに当てる。
+ * プロパティパネルの文字の節 (§5.3 / §5.7)。選択の中のテキストだけに適用する。
  *
  * フォント (候補の一覧と直接入力)、サイズ、太さ、斜体、行の高さ (自動は null)、字間、揃え、大きさの決め方。
  * 文書のフォントがその PC になければ注意を出す (描画は総称フォントになる)。
  * どの変更も同じ `DocRecipe` の中で `fitTextNodes` を通す (`text/textOps.ts`)。
- * 入力欄の確定の規則は `NumberField` と同じ (入力を始めた時点の対象に当てる。打っていなければ確定しない)。
+ * 入力欄の確定の規則は `NumberField` と同じ (入力を始めた時点の対象に適用する。打っていなければ確定しない)。
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AlertTriangle, ChevronDown, MoveVertical, RotateCcw, Type, WholeWord } from "lucide-react";

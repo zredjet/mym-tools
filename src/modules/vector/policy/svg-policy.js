@@ -1,6 +1,6 @@
 // SVG ポリシーのブラウザ側の判定 (キャンバスの埋め込み SVG と SVG ファイルの取込)。
 // Rust (`src-tauri/src/modules/vector/validation.rs`) が同じ policy.json で同じ判定を行い、
-// 抽出した検索用テキストが一致することを validation-fixtures.json で確かめる。
+// 抽出した検索用テキストが一致することを validation-fixtures.json で確認する。
 export const MAX_SVG_BYTES = 20 * 1024 * 1024;
 export const MAX_TEXT_BYTES = 1024 * 1024;
 export const MAX_PNG_SIDE = 16_384;
@@ -49,7 +49,7 @@ const isXmlChar = (code) =>
   (code >= 0x10000 && code <= 0x10ffff);
 
 /**
- * SVG の文字を確かめる (Rust の `validation.rs` の `check_characters` と同じ規則)。XML 1.0 の Char にない
+ * SVG の文字を確認する (Rust の `validation.rs` の `check_characters` と同じ規則)。XML 1.0 の Char にない
  * 文字は、そのまま書いたものも文字参照も拒否する。U+0085 をそのまま書いたものは、Rust の XML の読み方が
  * 改行にして抽出が合わないので拒否する (文字参照 `&#x85;` は許す)。文字参照は文字列のまま探す。
  */

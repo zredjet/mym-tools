@@ -308,7 +308,7 @@ describe("booleanOperation の結果の形", () => {
     }
   }
 
-  it("結果の曲線は入力の曲線の一部で、点の数は分けた所だけ増える", () => {
+  it("結果の曲線は入力の曲線の一部で、点の数は分けた箇所だけ増える", () => {
     const operands = [operand(ellipse(50, 50, 40)), operand(ellipse(90, 60, 35))];
     for (const op of OPS) {
       const result = run(op, operands);
@@ -320,7 +320,7 @@ describe("booleanOperation の結果の形", () => {
   });
 
   it("交点で分けたあと残った続きの部分は 1 本に戻す", () => {
-    // 矩形の上の辺の真ん中に小さな矩形が重なる。合体では上の辺が分かれるが、型抜きの外側の辺は 1 本のまま
+    // 矩形の上の辺の中央に小さな矩形が重なる。合体では上の辺が分かれるが、型抜きの外側の辺は 1 本のまま
     const big = operand(rect(0, 0, 100, 100));
     const hole = operand(rect(40, 40, 20, 20));
     const s = run("subtract", [big, hole]);

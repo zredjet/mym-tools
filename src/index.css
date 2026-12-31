@@ -3,7 +3,7 @@
 /*
  * MyMyTools グローバルスタイル + デザイントークン
  *
- * 正典は docs/ui-design.md §2 / §12.4。CSS カスタムプロパティで実装し、
+ * 正式な仕様は docs/ui-design.md §2 / §12.4。CSS カスタムプロパティで実装し、
  * `[data-theme="dark"]` 切替でダークモード対応 (§2.1.3)。
  *
  * 規約 (CLAUDE.md):

@@ -317,7 +317,7 @@ describe("buildNodeSvg: 種別ごと", () => {
 });
 
 describe("buildNodeSvg: 塗り・影の定義", () => {
-  it("線形グラデーション: 定義をすぐ隣の <defs> に置き、外接矩形へ写す", () => {
+  it("線形グラデーション: 定義をすぐ隣の <defs> に置き、外接矩形へ変換する", () => {
     const rect = createRect({
       id: "r",
       x: 10,
@@ -378,7 +378,7 @@ describe("buildNodeSvg: 塗り・影の定義", () => {
     expect(gradient.attrs).toMatchObject({ id: "t-e-fill", cx: 0.5, cy: 0.25, r: 0.75 });
   });
 
-  it("影: feDropShadow、ぼかしは標準偏差の 2 倍、範囲は影の届く所まで", () => {
+  it("影: feDropShadow、ぼかしは標準偏差の 2 倍、範囲は影の届く範囲まで", () => {
     const rect = createRect({
       id: "r",
       x: 0,

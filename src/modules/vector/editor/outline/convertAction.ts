@@ -7,7 +7,7 @@
  * - 出すのは、選択 (祖先も選ばれているノードを除く) がどれも矩形・楕円・線・パス・ブーリアンで、線のある
  *   ノード (ブーリアンの子を除く) が 1 つ以上あるとき (§5.3 の「対象があるとき」)。線のないノードとブーリアン
  *   の子は飛ばす
- * - 押すと、線のあるノードそれぞれに当てる (`outline/nodes.ts`)。履歴 1 件。当てられなければ理由を出す
+ * - 押すと、線のあるノードそれぞれに適用する (`outline/nodes.ts`)。履歴 1 件。適用できなければ理由を出す
  *   (ショートカットで、線のないノードだけを選んでいるときも理由を出す)
  */
 import { LineSquiggle } from "lucide-react";
@@ -58,7 +58,7 @@ export function outlineAvailability({
   return value;
 }
 
-/** 線をアウトライン化する (Shift+Cmd/Ctrl+O)。当てられなければ理由を出す。 */
+/** 線をアウトライン化する (Shift+Cmd/Ctrl+O)。適用できなければ理由を出す。 */
 export function outlineSelection(store: ConvertStore): void {
   const state = store.getState();
   if (state.editingPathId !== null || state.selection.length === 0) return;
@@ -71,7 +71,7 @@ export function outlineSelection(store: ConvertStore): void {
   };
   const outcome = outlineNodes(state.doc, state.selection, newId);
   if (!outcome.ok) {
-    // 対象にならない選択 (テキストなど) では黙って何もしない (ボタンも出ていない)
+    // 対象にならない選択 (テキストなど) ではエラーを出さずに何もしない (ボタンも出ていない)
     if (outcome.reason !== "unsupported") refuseConvert(OUTLINE_FAILURE_MESSAGES[outcome.reason]);
     return;
   }

@@ -5,7 +5,7 @@
  * 選んだノードだけ)、ポインターが動くたびに全ノードを調べ直さない。
  *
  * 回転 (§4.11.1、§4.11.2): 範囲選択は軸に平行な外接矩形で行う (回転した切り抜く frame の範囲は外接矩形で近似)。
- * ドロップ先の判定は、点を frame の座標系に直してから箱で判定する (`dropFrameContains`)。
+ * ドロップ先の判定は、点を frame の座標系に直してからボックスで判定する (`dropFrameContains`)。
  */
 import { applyToPoint, invert, type Matrix, multiply } from "../geometry/matrix";
 import {
@@ -147,7 +147,7 @@ export function marqueeSelect(candidates: readonly MarqueeCandidate[], rect: Rec
 // ドロップ先の frame
 // ---------------------------------------------------------------------------
 
-/** frame の箱 (frame の座標系の (0, 0)〜(width, height))。`toLocal` はページ → frame の座標系。 */
+/** frame のボックス (frame の座標系の (0, 0)〜(width, height))。`toLocal` はページ → frame の座標系。 */
 export interface DropRegion {
   toLocal: Matrix;
   width: number;
@@ -157,12 +157,12 @@ export interface DropRegion {
 export interface DropFrame {
   id: NodeId;
   /**
-   * ページ座標で見えている範囲 (祖先の frame が切り抜く分を除く)。回転した frame (祖先を含む) では、
-   * 回転した箱の外接矩形を掛け合わせた近似
+   * ページ座標で見えている範囲 (祖先の frame が切り抜く部分を除く)。回転した frame (祖先を含む) では、
+   * 回転したボックスの外接矩形を掛け合わせた近似
    */
   rect: Rect;
   /**
-   * 回転した frame (祖先を含む) のときだけ: 点がこの frame の中かを判定する箱 (自分と、切り抜く祖先の frame)。
+   * 回転した frame (祖先を含む) のときだけ: 点がこの frame の中かを判定するボックス (自分と、切り抜く祖先の frame)。
    * どれの中にもあれば中。null なら `rect` で判定する (回転していない座標系では第 1 段階と同じ)
    */
   regions: readonly DropRegion[] | null;

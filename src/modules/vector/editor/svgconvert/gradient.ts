@@ -1,13 +1,13 @@
 /**
  * SVG のグラデーションを §3 のグラデーションにする (§4.17)。
  *
- * §3 のグラデーションは「ノードの箱を 0〜1 に正規化した座標」で持ち、描画は箱への引き伸ばし
- * (`gradientTransform="matrix(w 0 0 h x y)"`) で描く。SVG のグラデーションの座標 g から、正規化した箱の座標
+ * §3 のグラデーションは「ノードのボックスを 0〜1 に正規化した座標」で持ち、描画はボックスへの引き伸ばし
+ * (`gradientTransform="matrix(w 0 0 h x y)"`) で描く。SVG のグラデーションの座標 g から、正規化したボックスの座標
  * u への変換を K (アフィン) とすると:
  *
- * - 線形: 色の位置 t は g の 1 次式なので、K で写しても線形のまま厳密に表せる。始点は K(p1)、向きは
- *   K の線形部分 L で t の勾配を写したもの (L^-T v / |v|²) から求める
- * - 放射: L が相似 (回転と一様な拡大、反転を含む) なら円は円に写るので厳密。そうでなければ (箱の縦横が
+ * - 線形: 色の位置 t は g の 1 次式なので、K で変換しても線形のまま厳密に表せる。始点は K(p1)、向きは
+ *   K の線形部分 L で t の勾配を変換したもの (L^-T v / |v|²) から求める
+ * - 放射: L が相似 (回転と一様な拡大、反転を含む) なら円は円に写るので厳密。そうでなければ (ボックスの縦横が
  *   違う userSpaceOnUse など) 半径を √|det L| 倍にした円で近似し、一覧に出す。焦点 (fx, fy, fr) は表せない
  * - `spreadMethod` の reflect / repeat は表せない (pad で描く)。停止点の上限 (16 個) を超えたら間引く
  * - `fill-opacity` は停止点の不透明度に掛ける (§3 の塗りはグラデーション全体の不透明度を持たない)
@@ -195,7 +195,7 @@ export function readGradient(
 // ---------------------------------------------------------------------------
 
 export interface BoxSpace {
-  /** 利用者の座標 (要素の座標系) → ノードの箱を 0〜1 に正規化した座標。箱の大きさが 0 なら null */
+  /** 利用者の座標 (要素の座標系) → ノードのボックスを 0〜1 に正規化した座標。ボックスの大きさが 0 なら null */
   userToBox: Matrix | null;
   /** objectBoundingBox の基準になる、要素の座標系での外接矩形 */
   bbox: { x: number; y: number; width: number; height: number } | null;
@@ -242,7 +242,7 @@ function isSimilarity(m: Matrix): boolean {
 }
 
 /**
- * 読んだグラデーションを、ノードの箱の §3 の塗りにする。`opacity` は `fill-opacity` (停止点に掛ける)。
+ * 読んだグラデーションを、ノードのボックスの §3 の塗りにする。`opacity` は `fill-opacity` (停止点に掛ける)。
  * 停止点がなければ null (SVG では塗らない)。1 個なら単色。
  */
 export function gradientToPaint(
@@ -271,7 +271,7 @@ export function gradientToPaint(
       source.transform,
     );
   }
-  // 箱の大きさが 0 のノードは、描画が先頭の停止点の色で塗る
+  // ボックスの大きさが 0 のノードは、描画が先頭の停止点の色で塗る
   if (!space.userToBox) return solid(first);
   const k = multiply(space.userToBox, base);
   const linear: Matrix = { a: k.a, b: k.b, c: k.c, d: k.d, e: 0, f: 0 };
@@ -285,7 +285,7 @@ export function gradientToPaint(
     if (!(length2 > 0)) return solid(last);
     const inv = invert(linear);
     if (!inv) return solid(stopNear(stops, 0.5));
-    // n = L^-T v / |v|²: 正規化した箱の座標での t の勾配
+    // n = L^-T v / |v|²: 正規化したボックスの座標での t の勾配
     const n = {
       x: (inv.a * v.x + inv.b * v.y) / length2,
       y: (inv.c * v.x + inv.d * v.y) / length2,
@@ -301,7 +301,7 @@ export function gradientToPaint(
     const to = { x: from.x + d.x, y: from.y + d.y };
     if (!inRange(from) || !inRange(to)) {
       dropped.add("gradientTransform");
-      // 箱の中心での位置の色にする
+      // ボックスの中心での位置の色にする
       const t = ((0.5 - from.x) * d.x + (0.5 - from.y) * d.y) / d2;
       return solid(stopNear(stops, Math.min(1, Math.max(0, t))));
     }

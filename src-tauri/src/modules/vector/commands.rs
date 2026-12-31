@@ -73,9 +73,9 @@ fn read_image(path: String) -> Result<String, AppError> {
 /// TypeScript の `MAX_EXPORT_SVG_BYTES` (`editor/export/svg.ts`) と同じ値。
 pub const MAX_EXPORT_SVG_BYTES: usize = 28 * 1024 * 1024;
 
-/// 書き出す SVG が XML として整形式で、ルートの要素が 1 つの `svg` であることだけを確かめる (§4.9)。
+/// 書き出す SVG が XML として整形式で、ルートの要素が 1 つの `svg` であることだけを確認する (§4.9)。
 ///
-/// 取込用の SVG ポリシーは当てない (エディタの出力は `data:image/svg+xml` の `<image>`、`lang`・
+/// 取込用の SVG ポリシーは適用しない (エディタの出力は `data:image/svg+xml` の `<image>`、`lang`・
 /// `xml:lang`・`style` などをルートに持つ)。壊れた文字列や SVG でないものを `.svg` として書かないための検査。
 fn check_export_svg(svg: &str) -> Result<(), AppError> {
     let malformed =
@@ -165,7 +165,7 @@ fn write_file(path: String, format: String, data: String) -> Result<(), AppError
         // 書き出す SVG はエディタが作った出力で、埋め込み SVG を `data:image/svg+xml` の `<image>` で持つ。
         // 取込用の SVG ポリシー (`validate_svg`) は data URL の SVG を拒否するので当てず、
         // UTF-8 (`String` なので保証済み)、大きさ、XML として整形式でルートが `svg` であることを
-        // 確かめる (§4.9)。
+        // 確認する (§4.9)。
         "svg" => {
             if data.trim().is_empty() || data.len() > MAX_EXPORT_SVG_BYTES {
                 return Err(error("SVGは空でなく28MiB以下にしてください。"));
@@ -193,7 +193,7 @@ fn write_file(path: String, format: String, data: String) -> Result<(), AppError
 /// 新しい形式に変換できない v1 の作品の、保存されている元の SVG を `path` へ書く (ADR-0027)。
 ///
 /// 読み取りだけで、行は変えない (Eager-on-Read を発火しない)。変換できず開けない作品から
-/// 中身を取り出すための口。書き出すのは保存されている文字列そのままで、ポリシーは当てない。
+/// 内容を取り出すためのAPI。書き出すのは保存されている文字列そのままで、ポリシーは適用しない。
 fn export_original_svg(
     storage: &dyn StorageService,
     id: &ItemId,
@@ -321,7 +321,7 @@ mod tests {
             // 先頭の BOM
             "\u{FEFF}<?xml version=\"1.0\" encoding=\"UTF-8\"?><svg xmlns=\"http://www.w3.org/2000/svg\"/>",
             "\u{FEFF}<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
-            // U+0085 などの XML 1.0 の文字は書き出せる (取込用の規則は当てない)
+            // U+0085 などの XML 1.0 の文字は書き出せる (取込用の規則は適用しない)
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>a\u{85}b &#x85;</text></svg>",
         ] {
             write_file(path_text.clone(), "svg".into(), svg.into())
@@ -411,7 +411,7 @@ mod tests {
         use super::super::testing::{valid_payload, CURRENT};
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("作品.svg");
-        // 今の版の行と、v2 から今の版までの間の古い版の行 (版が 3 なら v2)。どちらも元の SVG を持たない
+        // 今のバージョンの行と、v2 から今のバージョンまでの間の古いバージョンの行 (バージョンが 3 なら v2)。どちらも元の SVG を持たない
         for version in 2..=CURRENT {
             let (storage, id) = storage_with_vector(version, valid_payload(version, "empty"));
             assert!(export_original_svg(storage.as_ref(), &id, &path).is_err());

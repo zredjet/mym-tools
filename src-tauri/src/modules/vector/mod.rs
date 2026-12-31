@@ -16,7 +16,7 @@ use serde_json::Value;
 pub use validation::{validate_svg, MAX_SVG_BYTES, MAX_TEXT_BYTES};
 
 /// v1 は `{ svg, text }` (ADR-0021)、v2 は `{ pages, nodes, assets, text }` (ADR-0026)、v3 は v2 に
-/// 回転・線の端と角と破線・パス・ブーリアンを足したもの (ADR-0028)。
+/// 回転・線の端と角と破線・パス・ブーリアンを追加したもの (ADR-0028)。
 ///
 /// 3 なので、`upgrade_payload` が v1 / v2 を v3 へ変換し、`validate_payload` が v3 を検証し、起動時に
 /// `pre-payload-vector-v3` のバックアップを取る (§6.5 の C1)。画面の `PAYLOAD_VERSION`
@@ -32,9 +32,9 @@ fn validate_as(version: u32, payload: &Value) -> Result<(), ModuleError> {
     }
 }
 
-/// 今の版が `current` のときの `upgrade_payload`。`from` の文書を 1 つ上の版にする。
-/// 各段は自分の結果をその版の検証で確かめる (v1 → v2 は v2、v2 → v3 は v3。§3.9)。
-/// 今の版より上の版へは変換しない。
+/// 今のバージョンが `current` のときの `upgrade_payload`。`from` の文書を 1 つ上のバージョンにする。
+/// 各段は自分の結果をそのバージョンの検証で確認する (v1 → v2 は v2、v2 → v3 は v3。§3.9)。
+/// 今のバージョンより上のバージョンへは変換しない。
 fn upgrade_from(current: u32, from_version: u32, payload: &Value) -> Result<Value, ModuleError> {
     match from_version {
         1 if current >= 2 => upgrade::upgrade_v1(payload),
@@ -54,8 +54,8 @@ impl ModuleBackend for VectorModule {
     fn current_payload_version(&self) -> u32 {
         CURRENT_PAYLOAD_VERSION
     }
-    /// v1 の SVG を編集できない埋め込み SVG 1 個の文書に包む (§3.7)。v2 に回転 0 と線の既定値を足す
-    /// (§3.9)。変換結果がその版の検証を通らなければ `UpgradeFailed` を返し、呼び出し側
+    /// v1 の SVG を編集できない埋め込み SVG 1 個の文書に格納する (§3.7)。v2 に回転 0 と線の既定値を足す
+    /// (§3.9)。変換結果がそのバージョンの検証を通らなければ `UpgradeFailed` を返し、呼び出し側
     /// (Eager-on-Read) は古い行を書き換えない。
     fn upgrade_payload(&self, from_version: u32, payload: Value) -> Result<Value, ModuleError> {
         upgrade_from(CURRENT_PAYLOAD_VERSION, from_version, &payload)
@@ -63,7 +63,7 @@ impl ModuleBackend for VectorModule {
     fn validate_payload(&self, payload: &Value) -> Result<(), ModuleError> {
         validate_as(CURRENT_PAYLOAD_VERSION, payload)
     }
-    /// 検索用テキスト `text` (§3.6)。`validate_payload` が文書から求め直した値と一致することを確かめている。
+    /// 検索用テキスト `text` (§3.6)。`validate_payload` が文書から求め直した値と一致することを確認している。
     fn index_text(&self, payload: &Value) -> String {
         index_text(payload)
     }

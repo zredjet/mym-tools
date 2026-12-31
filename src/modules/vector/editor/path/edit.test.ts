@@ -39,7 +39,7 @@ describe("insertPointAt", () => {
     expect(out.points).toHaveLength(5);
     expectSameShape(ellipse!, out);
     expectSameShape(out, ellipse!);
-    // 辺 1 は点 1 → 点 2。足した点は 2 番目に入る
+    // 辺 1 は点 1 → 点 2。追加した点は 2 番目に入る
     expect(out.points[0]).toBe(ellipse!.points[0]);
     expect(out.points[4]).toBe(ellipse!.points[3]);
     const added = out.points[2]!;

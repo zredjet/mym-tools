@@ -5,10 +5,10 @@
  * 3 次ベジェ 1 本で近似する。左右は進む向きに見たもの (y が下向きの画面で)。
  *
  * 分け方:
- * 1. 曲率半径が太さの半分に近くなる所 (太さの半分 ± 全体の許容値の 1/4) で分ける。分けた部分は、片側の
+ * 1. 曲率半径が太さの半分に近くなる部分 (太さの半分 ± 全体の許容値の 1/4) で分ける。分けた部分は、片側の
  *    曲率半径がどこでも太さの半分 + 許容値の 1/4 より小さい (その側を「きつい」側と呼ぶ) か、どこでも大きいか
  *    のどちらか
- * 2. ハンドルが点に重なった端 (速さが 0) のすぐそば (許容値の 1/4 の長さ) は弦 (線分) にする。ほぼ尖った所
+ * 2. ハンドルが点に重なった端 (速さが 0) のすぐそば (許容値の 1/4 の長さ) は弦 (線分) にする。ほぼ尖った箇所
  *    (速さの極小で、曲率半径が許容値より小さい) のまわりの短い区間は除き、前後を丸い角でつなぐ (`cuspSweep`)
  * 3. 端の線の近似の誤差が許容値を超えるとき、制御点の折れ線の曲がりが 90° を超えるとき、きつい側で法線が
  *    1 点 (`pivot`) の近くを通らないときは、半分に分ける
@@ -55,7 +55,7 @@ export interface OffsetPiece {
   /** 速さが 0 の端のそばを弦にした短い線分 (隣の部分との境目は中心を通らずにつなぐ。`contour.ts`) */
   chord?: boolean;
   /**
-   * この部分の後にほぼ尖った所があり、短い区間を除いてある。次の部分とは丸い角でつなぐ。値は除いた区間で
+   * この部分の後にほぼ尖った箇所があり、短い区間を除いてある。次の部分とは丸い角でつなぐ。値は除いた区間で
    * 進む向きが回る角度 (ラジアン、正は時計回り。180° を超えうる)
    */
   cuspSweep?: number;
@@ -93,7 +93,7 @@ const MAX_DEPTH = 22;
 const ERROR_SAMPLES = [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
 /** 曲率の符号を調べる標本の数。 */
 const CURVATURE_SAMPLES = 64;
-/** 端の近くで足す標本 (端からの媒介変数の距離)。 */
+/** 端の近くで追加する標本 (端からの媒介変数の距離)。 */
 const END_SAMPLES = [1e-6, 1e-5, 1e-4, 1e-3, 4e-3];
 /** 部分の制御点の折れ線の曲がりの上限。 */
 const MAX_TURN = Math.PI / 2;
@@ -129,7 +129,7 @@ export function offsetPieces(seg: Segment, options: OffsetOptions): OffsetPiece[
     }
   }
   options.budget.pieces -= prefix.length + suffix.length;
-  // ほぼ尖った所 (速さがほぼ 0 で、曲率半径が許容値より小さい) は、部分に分けても折り返しを当てはめられない。
+  // ほぼ尖った箇所 (速さがほぼ 0 で、曲率半径が許容値より小さい) は、部分に分けても折り返しを当てはめられない。
   // そのまわりの短い区間を除き、その前後を丸い角 (折り返しの角度の扇) でつなぐ
   const cusps = nearCusps(seg, start, end, options.tolerance);
   const out: OffsetPiece[] = [...prefix];
@@ -146,7 +146,7 @@ export function offsetPieces(seg: Segment, options: OffsetOptions): OffsetPiece[
   return out;
 }
 
-/** [start, end] を部分に分けて `out` に足す。部分の数が上限を超えたら false。 */
+/** [start, end] を部分に分けて `out` に追加する。部分の数が上限を超えたら false。 */
 function piecesBetween(
   seg: CubicSegment,
   start: number,
@@ -155,9 +155,9 @@ function piecesBetween(
   out: OffsetPiece[],
 ): boolean {
   if (!(end > start)) return true;
-  // 曲率半径が太さの半分に近い所 (± 全体の許容値の 1/4) は、きつい側に数えて向こう側の扇形は作らない
+  // 曲率半径が太さの半分に近い位置 (± 全体の許容値の 1/4) は、きつい側に数えて向こう側の扇形は作らない
   // (`contour.ts`)。円弧の近似の曲率は太さの半分のまわりで揺れることがあり、そのたびに分けると部分が増えるため。
-  // pivot が端の線より遠くなる分と、扇形を作らない分は、どちらも許容値の 1/4 以内。分けるのは、その範囲の
+  // pivot が端の線より遠くなる部分と、扇形を作らない部分は、どちらも許容値の 1/4 以内。分けるのは、その範囲の
   // 上の端 (きつい側の始まり) と下の端 (向こう側の扇形の始まり)。端の線の尖り (ちょうど太さの半分) は、
   // 扇形を作る部分にも作らない部分の外にも来ない
   const band = Math.min(options.half, options.tolerance / 2);
@@ -191,7 +191,7 @@ function piecesBetween(
   return true;
 }
 
-/** ほぼ尖った所として扱う、区間の中の向きの回りの下限 (120°)。 */
+/** ほぼ尖った箇所として扱う、区間の中の向きの回りの下限 (120°)。 */
 const MIN_CUSP_TURN = (2 * Math.PI) / 3;
 
 interface NearCusp {
@@ -203,11 +203,11 @@ interface NearCusp {
 }
 
 /**
- * ほぼ尖った所: 速さの極小 (B'·B'' = 0) で、曲率半径 (|B'|²/|B''|) が `tolerance` 以下、そのまわりの長さ
+ * ほぼ尖った箇所: 速さの極小 (B'·B'' = 0) で、曲率半径 (|B'|²/|B''|) が `tolerance` 以下、そのまわりの長さ
  * `tolerance` / 2 ずつ (全体の許容値の 1/4) の区間で向きが 120° 以上回るもの。除く区間と、その中で向きが回る
  * 角度を返す。
  *
- * - ちょうど尖った所 (速さがちょうど 0) は除かない (向きが裏返るだけで扇は描かない。WebKit と同じ)
+ * - ちょうど尖った箇所 (速さがちょうど 0) は除かない (向きが裏返るだけで扇は描かない。WebKit と同じ)
  * - 区間が [start, end] の端にかかるもの、ほかの区間と重なるものは除かない
  */
 function nearCusps(seg: CubicSegment, start: number, end: number, tolerance: number): NearCusp[] {
@@ -290,7 +290,7 @@ function zeroSpeed(seg: CubicSegment, t: 0 | 1): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// 曲率半径が太さの半分と等しくなる所
+// 曲率半径が太さの半分と等しくなる箇所
 // ---------------------------------------------------------------------------
 
 /** 右がきつい: h·cross(B', B'') − |B'|³ > 0。左がきつい: −h·cross(B', B'') − |B'|³ > 0。 */
@@ -383,7 +383,7 @@ function tightnessRoots(seg: CubicSegment, half: number): number[] {
   const ts = new Set<number>();
   for (let i = 0; i <= CURVATURE_SAMPLES; i++) ts.add(i / CURVATURE_SAMPLES);
   for (const t of speedExtrema(seg)) ts.add(t);
-  // 端のハンドルが点に重なっている (速さが 0) と、端のすぐそばの曲率は限りなく大きい。きつい所が標本の
+  // 端のハンドルが点に重なっている (速さが 0) と、端のすぐそばの曲率は限りなく大きい。きつい箇所が標本の
   // 間に隠れないよう、端の近くを細かく見る
   for (const t of END_SAMPLES) {
     ts.add(t);
@@ -418,8 +418,8 @@ function offsetPoint(seg: Segment, t: number, half: number, side: Side, tangent?
 }
 
 /**
- * dO/dt (元の曲線の媒介変数で)。速さがほぼ 0 の所 (ハンドルが点に重なった端) では 0 にする (曲率が限りなく
- * 大きくなり、差分も丸めに負けるため)。近似の誤差は呼び出し側が測り、足りなければ分ける。
+ * dO/dt (元の曲線の媒介変数で)。速さがほぼ 0 の箇所 (ハンドルが点に重なった端) では 0 にする (曲率が限りなく
+ * 大きくなり、差分も丸め誤差に埋もれるため)。近似の誤差は呼び出し側が計測し、足りなければ分ける。
  */
 function offsetDerivative(seg: Segment, t: number, half: number, side: Side): Point {
   const d1 = derivativeAt(seg, t);
@@ -448,7 +448,7 @@ function hermiteOffset(
   const k = (b - a) / 3;
   let d0 = offsetDerivative(seg, a, half, side);
   let d3 = offsetDerivative(seg, b, half, side);
-  // ハンドルは端の点どうしの距離の 2 倍まで (速さがほぼ 0 の所の近くで曲率から求めた微分が大きくなりすぎない
+  // ハンドルは端の点どうしの距離の 2 倍まで (速さがほぼ 0 の箇所の近くで曲率から求めた微分が大きくなりすぎない
   // ように。近似の誤差は呼び出し側が測る)
   const limit = (2 * Math.hypot(p3.x - p0.x, p3.y - p0.y)) / Math.max(k, 1e-300);
   const cap = (d: Point): Point => {
@@ -459,7 +459,7 @@ function hermiteOffset(
   d3 = cap(d3);
   if (!tight) {
     // きつくない側の端の線は中心線と同じ向きに進む。端の向きが逆なのは、端のすぐそばの見落とした小さな
-    // きつい所 (速さが 0 の端など) で、端の線に小さな折り返しができるため。0 にして折り返しを作らない
+    // きつい箇所 (速さが 0 の端など) で、端の線に小さな折り返しができるため。0 にして折り返しを作らない
     // (失う形は許容値の中。誤差は下で測る)
     if (dot(d0, t0) < 0) d0 = { x: 0, y: 0 };
     if (dot(d3, t1) < 0) d3 = { x: 0, y: 0 };
@@ -482,7 +482,7 @@ function chordLength(seg: Segment, a: number, b: number): number {
 
 /**
  * 部分の端 `t` の進む向き (部分のもう一方の端は `other`)。元の曲線の微分から求める (ごく短い部分の制御点から
- * 求めると、丸めで向きが裏返ることがある)。速さがほぼ 0 の所 (ハンドルが点に重なった端、尖り) では、高次の
+ * 求めると、丸めで向きが裏返ることがある)。速さがほぼ 0 の箇所 (ハンドルが点に重なった端、尖り) では、高次の
  * 微分の向き: B'(t) ≈ (t − t₀)·B''(t₀) なので、部分の内側が後ろ (`other` < t) なら −B''、前なら +B''。
  * 2 次の微分も 0 なら 3 次の微分の向き。
  */
@@ -631,7 +631,7 @@ function refine(
   if (ok && tight) {
     pivot =
       pivotOf(piece.from, sideNormal(t0, tight), piece.to, sideNormal(t1, tight)) ??
-      // 曲がりがほぼない (ごく短い) 部分: 中心線の始点の、きつい側の太さの半分の所
+      // 曲がりがほぼない (ごく短い) 部分: 中心線の始点の、きつい側の太さの半分の箇所
       add(piece.from, sideNormal(t0, tight), half);
     ok = pivotFits(seg, a, b, tight, half, pivot, tolerance);
   }

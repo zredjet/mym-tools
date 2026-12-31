@@ -54,7 +54,7 @@ describe("TextSection", () => {
     expect(screen.queryByRole("region", { name: "文字" })).toBeNull();
   });
 
-  it("サイズを変えると大きさも求め直し、履歴 1 件。テキスト以外には当てない", () => {
+  it("サイズを変えると大きさも求め直し、履歴 1 件。テキスト以外には適用しない", () => {
     render(<TextSection />);
     select("t1", "r1");
     const before = textOf("t1");
@@ -104,7 +104,7 @@ describe("TextSection", () => {
     expect(state().revision).toBe(2);
   });
 
-  it("フォント名の入力は、入力を始めた時点の対象に当てる", () => {
+  it("フォント名の入力は、入力を始めた時点の対象に適用する", () => {
     render(<TextSection />);
     select("t1");
     const input = field("フォント名");
@@ -144,7 +144,7 @@ describe("TextSection", () => {
     );
   });
 
-  it("太さ・斜体・字間・揃え・大きさの決め方を当てる", () => {
+  it("太さ・斜体・字間・揃え・大きさの決め方を適用する", () => {
     render(<TextSection />);
     select("t1");
     fireEvent.change(within(section()).getByRole("combobox", { name: "太さ" }), {

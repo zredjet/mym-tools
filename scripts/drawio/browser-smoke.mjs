@@ -1,5 +1,5 @@
 // 同梱 draw.io を実ブラウザ (Chromium) で動かす統合確認。アプリやデータベースには触れない。
-// アプリと同じ release CSP・sandboxed iframe・embed JSON protocol で、外部通信が 0 件であることも確かめる。
+// アプリと同じ release CSP・sandboxed iframe・embed JSON protocol で、外部通信が 0 件であることも確認する。
 // src/modules/diagram/drawioBridge.ts を Node の型除去 (22.18 以降) でそのまま読み込むため、
 // drawioBridge.ts は import を持たない形のままにする。
 import { Buffer } from "node:buffer";
@@ -306,7 +306,7 @@ try {
   writeFileSync(resolve(OUTPUT, "export-page1.png"), page1.bytes);
   const svg = await exportImage("svg");
   writeFileSync(resolve(OUTPUT, "export-page1.svg"), svg);
-  assert.ok(svg.includes('id="ge-svg-'), "SVG に draw.io の書出し印が無い");
+  assert.ok(svg.includes('id="ge-svg-'), "SVG に draw.io の書出しマーカーが無い");
   for (const label of ["開始", "plain"]) assert.ok(svg.includes(label), `SVG に ${label} が無い`);
   assert.ok(!/<script/i.test(svg), "SVG に script がある");
   assert.ok(!/\son[a-z]+\s*=/i.test(svg), "SVG にイベント属性がある");
@@ -485,7 +485,7 @@ try {
   assert.deepEqual(unexpectedMissing, [], "同梱資産が欠けている");
   assert.deepEqual(unexpectedViolations, [], "想定外の CSP 違反がある");
   assert.deepEqual(unexpectedErrors, [], "JS / console のエラーがある");
-  assert.deepEqual(deferred, [], "版ごとの期待値と異なる");
+  assert.deepEqual(deferred, [], "バージョンごとの期待値と異なる");
 
   result.result = "pass";
   result.requests = requests.length;

@@ -2,7 +2,7 @@
  * 移動の計算 (§4.6、§4.11.2)。純関数。
  *
  * 回転した frame の中のノードは、ポインターのずれ (ページ座標) を親の座標系のずれに直して足し、x と y の両方を
- * 丸める (「動かした向きだけを丸める」は、親が回転していないときだけ)。パスの丸めは箱に対して行う (§4.12)。
+ * 丸める (「動かした向きだけを丸める」は、親が回転していないときだけ)。パスの丸めはボックスに対して行う (§4.12)。
  */
 import { applyToVector, invert } from "../../geometry/matrix";
 import { coordinateMatrix, isTranslation } from "../../model/geometry";
@@ -121,7 +121,7 @@ export interface MoveInput {
 
 /**
  * 移動の結果の文書。丸めて動かし、ドロップ先が別の frame ならその子にする。
- * 結果が §3.5 の範囲を超えるなら null (当てない)。
+ * 結果が §3.5 の範囲を超えるなら null (適用しない)。
  */
 export function moveDocument(input: MoveInput): CanvasDocument | null {
   let next = translateRounded(input.doc, input.ids, input.delta.x, input.delta.y);

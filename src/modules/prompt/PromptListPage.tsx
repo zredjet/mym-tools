@@ -163,7 +163,7 @@ export function PromptListPage() {
           <EmptyState
             icon="📝"
             title="まだプロンプトがありません"
-            description="よく使うプロンプトを保存して、変数差し込みで再利用できます。"
+            description="よく使うプロンプトを保存して、変数の埋め込みで再利用できます。"
             actions={
               <Button variant="primary" onClick={() => setCreateOpen(true)}>
                 <Plus size={14} aria-hidden /> 新規プロンプト

@@ -1,13 +1,13 @@
 /**
  * 点の編集とペンが使う純関数 (`docs/canvas-editor-design.md` §4.12、§4.13)。
  *
- * - 座標: パスの点はノードの座標系 (回転の前の箱の左上が原点)。ポインターから決まる点とハンドルは、
+ * - 座標: パスの点はノードの座標系 (回転の前のボックスの左上が原点)。ポインターから決まる点とハンドルは、
  *   親の座標系で小数第 2 位に丸めてから入れる (§4.12)。回転したパス、回転した frame の中のパスでも、
  *   行列 (`model/geometry.ts`) でページ座標と行き来する
  * - 当たり: 点・ハンドル・線分の当たりはページ座標で、画面 px の余裕を倍率で割って判定する
  * - 形の変更: 輪郭の並び (`Subpath[]`) を受け取って新しい並びを返す。変えない点は同じオブジェクトのまま
- * - 文書への反映: `withSubpaths` が形を入れ、同じ変更の中で `fitPathNodes` を通して箱を合わせ直し、
- *   §3.5 の上限を確かめる (超えるなら null。当てない)
+ * - 文書への反映: `withSubpaths` が形を入れ、同じ変更の中で `fitPathNodes` を通してボックスを合わせ直し、
+ *   §3.5 の上限を確認する (超えるなら null。適用しない)
  */
 import { applyToPoint, applyToVector, invert, multiply, type Matrix } from "../../geometry/matrix";
 import { nearestPoint } from "../../geometry/bezier";
@@ -465,7 +465,7 @@ export function deletePoints(subpaths: readonly Subpath[], refs: readonly PointR
   return result;
 }
 
-/** 線分に点を足す (曲線の形を変えずに分ける)。足した点の参照も返す。 */
+/** 線分に点を追加する (曲線の形を変えずに分ける)。追加した点の参照も返す。 */
 export function insertPoint(
   subpaths: readonly Subpath[],
   hit: SegmentHit,
@@ -475,7 +475,7 @@ export function insertPoint(
   const next = insertPointAt(sub, hit.segment, hit.t);
   if (next === sub) return null;
   const n = sub.points.length;
-  // 閉じる辺 (最後の点から先頭の点) に足した点は最後に入る
+  // 閉じる辺 (最後の点から先頭の点) に追加した点は最後に入る
   const index = sub.closed && hit.segment === n - 1 ? n : hit.segment + 1;
   const list = subpaths.slice();
   list[hit.subpath] = next;
@@ -495,8 +495,8 @@ export function totalPathPoints(doc: CanvasDocument): number {
 }
 
 /**
- * パスが §3.5 の上限に収まっているか: 輪郭の数、点の数、点とハンドルの座標、箱。
- * `checkTotal` なら文書の全パスの点の合計も確かめる (点を足すとき)。
+ * パスが §3.5 の上限に収まっているか: 輪郭の数、点の数、点とハンドルの座標、ボックス。
+ * `checkTotal` なら文書の全パスの点の合計も確認する (点を追加するとき)。
  */
 export function pathWithinLimits(doc: CanvasDocument, id: NodeId, checkTotal: boolean): boolean {
   const node = getNode(doc, id);
@@ -519,8 +519,8 @@ export function pathWithinLimits(doc: CanvasDocument, id: NodeId, checkTotal: bo
 }
 
 /**
- * パスの形を入れ替え、箱を合わせ直す (§4.12)。上限を超えるなら null。同じなら文書をそのまま返す。
- * 輪郭がなくなればノードごと消す。`checkTotal` は点を足すとき。
+ * パスの形を入れ替え、ボックスを合わせ直す (§4.12)。上限を超えるなら null。同じなら文書をそのまま返す。
+ * 輪郭がなくなればノードごと消す。`checkTotal` は点を追加するとき。
  */
 export function withSubpaths(
   doc: CanvasDocument,

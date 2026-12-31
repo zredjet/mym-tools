@@ -3,14 +3,14 @@
  *
  * `prepareSvgConversion(doc, id, measurer)`:
  * - `convertSvg` で SVG を断片 (埋め込み SVG のノードの座標系) にし、根の group に埋め込み SVG の名前・表示・
- *   ロック・不透明度 (ルートの `opacity` を掛ける) を写す
+ *   ロック・不透明度 (ルートの `opacity` を掛ける) をコピーする
  * - 断片を、埋め込み SVG のノードの行列 (祖先の frame の回転と自分の回転を含む、回転と平行移動だけ) で
- *   ページ座標へ写し (`transformInDraft`。箱を持つノードは `rotation` に角度が足され、線とパスの点は写る)、
+ *   ページ座標へ変換し (`transformInDraft`。ボックスを持つノードは `rotation` に角度が追加され、線とパスの点は変換される)、
  *   埋め込み SVG の位置 (親、重なり順) に `insertFragment` で入れる。親の frame の向きへは `insertFragment` が
  *   §4.11.2 のとおり戻す。ID はすべて振り直す
  * - 埋め込み SVG のノードは消す。アセットは残す (Undo で戻るように。保存の前に `pruneAssets` が落とす。§3.4)
- * - 上限 (ノード数、深さ、座標、大きさ、パスの点の数) を超えるなら当てない。元の文書が保存の検証を通るなら、
- *   結果も保存の検証 (`checkSavable`) を通ることを確かめる (テキストの合計などの残りの上限)
+ * - 上限 (ノード数、深さ、座標、大きさ、パスの点の数) を超えるなら適用しない。元の文書が保存の検証を通るなら、
+ *   結果も保存の検証 (`checkSavable`) を通ることを確認する (テキストの合計などの残りの上限)
  *
  * 結果: `{ ok: true, doc, ids: [根の group], dropped }` か、理由。
  */
@@ -77,7 +77,7 @@ export function prepareSvgConversion(
   });
   if (!converted.ok) return converted;
 
-  // 根の group に、埋め込み SVG の名前・表示・ロック・不透明度を写す
+  // 根の group に、埋め込み SVG の名前・表示・ロック・不透明度をコピーする
   const { fragment } = converted;
   const rootId = fragment.roots[0] as NodeId;
   const root = fragment.nodes[rootId] as GroupNode;

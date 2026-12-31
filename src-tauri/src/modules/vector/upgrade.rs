@@ -1,7 +1,7 @@
-//! payload の版の変換。
+//! payload のバージョンの変換。
 //!
 //! - v1 (`{ svg, text }`) から v2 (シーン形式) へ (ADR-0026、`docs/canvas-editor-design.md` §3.7)。
-//!   v1 の SVG を編集できない埋め込み SVG 1 個の文書に包む。`upgrade_payload(1, ..)` が `upgrade_v1` を呼ぶ
+//!   v1 の SVG を編集できない埋め込み SVG 1 個の文書に格納する。`upgrade_payload(1, ..)` が `upgrade_v1` を呼ぶ
 //! - v2 から v3 へ (ADR-0028、§3.9)。回転 0 と線の既定値を足すだけ。`upgrade_payload(2, ..)` が
 //!   `upgrade_v2` を呼ぶ
 //!
@@ -30,7 +30,7 @@ fn failed(reason: impl Into<String>) -> ModuleError {
 /// 違うことがあり、そのまま入れると v2 の検証 (アセットの `text` が SVG と一致すること) を通らない。
 /// 文書の `text` は §3.6 の規則で変換後の文書から求める。
 ///
-/// 作った v2 は `scene::validate` で確かめ、通らなければ `UpgradeFailed` を返す (壊れた v2 を返さない)。
+/// 作った v2 は `scene::validate` で確認し、通らなければ `UpgradeFailed` を返す (壊れた v2 を返さない)。
 pub fn upgrade_v1(payload: &Value) -> Result<Value, ModuleError> {
     let svg = payload
         .get("svg")
@@ -89,7 +89,7 @@ pub fn upgrade_v1(payload: &Value) -> Result<Value, ModuleError> {
     Ok(document)
 }
 
-/// v2 → v3 で `rotation: 0` を足すノード (箱を持つノードのうち、v2 にあったもの)。
+/// v2 → v3 で `rotation: 0` を足すノード (ボックスを持つノードのうち、v2 にあったもの)。
 const ROTATED_KINDS: [&str; 6] = ["frame", "rect", "ellipse", "text", "image", "svg"];
 /// v2 → v3 で、null でない `stroke` に端・角・破線の既定値を足すノード (v2 で線を持てるもの)。
 const STROKED_KINDS: [&str; 4] = ["frame", "rect", "ellipse", "line"];
@@ -102,9 +102,9 @@ const STROKED_KINDS: [&str; 4] = ["frame", "rect", "ellipse", "line"];
 ///
 /// ほかの値と配列の順は変えない。検索用テキストは変わらないので `text` はそのまま残す。
 ///
-/// 入力は凍結した v2 の検証で確かめる。壊れた v2 (検証を通らないもの) は変換を失敗にし、v2 のまま
-/// 残す (§3.9。ADR-0027 の規則 2 で上書きも拒否される)。足すだけの変換なので、v2 の検証を通る行は
-/// 必ず v3 の検証を通るが、壊れた v3 を返さないよう結果も v3 の検証で確かめる (ADR-0027 §2.1)。
+/// 入力は凍結した v2 の検証で確認する。壊れた v2 (検証を通らないもの) は変換を失敗にし、v2 のまま
+/// 残す (§3.9。ADR-0027 の規則 2 で上書きも拒否される)。追加するだけの変換なので、v2 の検証を通る行は
+/// 必ず v3 の検証を通るが、壊れた v3 を返さないよう結果も v3 の検証で確認する (ADR-0027 §2.1)。
 pub fn upgrade_v2(payload: &Value) -> Result<Value, ModuleError> {
     validate(payload)
         .map_err(|error| failed(format!("v2 の文書が検証を通りません: {}", reason_of(error))))?;

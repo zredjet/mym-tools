@@ -1,11 +1,11 @@
 /**
- * アセット (§3.4)。同じ中身の画像・SVG は 1 つのアセットを共有し、
+ * アセット (§3.4)。同じ内容の画像・SVG は 1 つのアセットを共有し、
  * 参照されなくなったアセットは保存の前に落とす。
  */
 import { createId, getOwn, hasOwn, setOwn } from "./ids";
 import type { Asset, AssetId, CanvasDocument, CanvasNode } from "./types";
 
-/** 中身が同じアセットか (画像は mime と base64、SVG は文書の文字列で比べる)。 */
+/** 内容が同じアセットか (画像は mime と base64、SVG は文書の文字列で比べる)。 */
 export function sameAssetContent(a: Asset, b: Asset): boolean {
   if (a.kind === "image" && b.kind === "image")
     return a.mime === b.mime && a.data.length === b.data.length && a.data === b.data;
@@ -13,7 +13,7 @@ export function sameAssetContent(a: Asset, b: Asset): boolean {
   return false;
 }
 
-/** 文書の中から同じ中身のアセットを探す。 */
+/** 文書の中から同じ内容のアセットを探す。 */
 export function findSameAsset(assets: Record<AssetId, Asset>, asset: Asset): AssetId | null {
   for (const [id, existing] of Object.entries(assets))
     if (existing === asset || sameAssetContent(existing, asset)) return id;
@@ -21,7 +21,7 @@ export function findSameAsset(assets: Record<AssetId, Asset>, asset: Asset): Ass
 }
 
 /**
- * アセットを足す。同じ中身のアセットがあればそれを使い、文書は変えない。
+ * アセットを追加する。同じ内容のアセットがあればそれを使い、文書は変えない。
  * 返った `assetId` を `createImage` / `createSvg` に渡す。
  */
 export function addAsset(

@@ -14,7 +14,7 @@ import { convertOk, droppedCounts, measurer, svgOf } from "./testing";
 
 const options = { width: 100, height: 100, assetWidth: 100, assetHeight: 100, measurer };
 
-/** ポリシーを通ることを確かめてから変換し、かかった時間 (ms) を返す。 */
+/** ポリシーを通ることを確認してから変換し、かかった時間 (ms) を返す。 */
 function timed(svg: string): { result: SvgConvertResult; ms: number } {
   validateSvg(svg, policy);
   const start = performance.now();
@@ -59,14 +59,14 @@ describe("信頼しない SVG の仕事の量", () => {
     ]);
   });
 
-  it("tspan 5,000 個のテキストを use で 256 回展開しても、すぐ終わるか断る", () => {
+  it("tspan 5,000 個のテキストを use で 256 回展開しても、すぐ終わるか拒否する", () => {
     const text = `<text id="l0" fill="none">${"<tspan>a</tspan>".repeat(5000)}</text>`;
     const { result, ms } = timed(svgOf(chain(text, 8)));
     expect(result.ok ? "ok" : result.reason).toMatch(/^(empty|tooLarge)$/);
     expect(ms).toBeLessThan(3000);
   });
 
-  it("書式の違う use で展開して読み直しが要るテキストは、仕事の量の上限で断る", () => {
+  it("書式の違う use で展開して読み直しが要るテキストは、仕事の量の上限で拒否する", () => {
     let s = `<defs><text id="l0" y="10">${"<tspan>a</tspan>".repeat(5000)}</text>`;
     for (let i = 1; i <= 8; i++)
       s += `<g id="l${i}"><use href="#l${i - 1}" fill="#ff0000"/><use href="#l${i - 1}" fill="#00ff00"/></g>`;
@@ -82,14 +82,14 @@ describe("信頼しない SVG の仕事の量", () => {
     expect(ms).toBeLessThan(1500);
   });
 
-  it("塗りのある長いパスを展開すると、パスの点の上限で早めに断る", () => {
+  it("塗りのある長いパスを展開すると、パスの点の上限で早めに拒否する", () => {
     const d = `M0 0${" L1 1 L2 2".repeat(20_000)}`;
     const { result, ms } = timed(svgOf(chain(`<path id="l0" d="${d}"/>`, 8)));
     expect(result.ok ? "ok" : result.reason).toBe("tooLarge");
     expect(ms).toBeLessThan(3000);
   });
 
-  it("use の爆弾 (2^30) は上限で断る", () => {
+  it("use の爆弾 (2^30) は上限で拒否する", () => {
     const { result, ms } = timed(
       svgOf(chain('<rect id="l0" width="1" height="1" fill="red"/>', 30)),
     );
@@ -97,7 +97,7 @@ describe("信頼しない SVG の仕事の量", () => {
     expect(ms).toBeLessThan(3000);
   });
 
-  it("深い入れ子 (g 2,000 段) はスタックを使い切らずに断る", () => {
+  it("深い入れ子 (g 2,000 段) はスタックを使い切らずに拒否する", () => {
     const svg = svgOf(`${"<g>".repeat(2000)}<rect width="10" height="10"/>${"</g>".repeat(2000)}`);
     const { result } = timed(svg);
     expect(result).toEqual({ ok: false, reason: "tooLarge", detail: null });
@@ -156,7 +156,7 @@ describe("読めない値と、反転したテキストと、名前", () => {
       svgOf('<text transform="translate(0 80) scale(1 -1)" x="10" y="20">A</text>'),
     ).leaves[0] as TextNode;
     expect(upside.rotation).toBe(180);
-    // 基準点は行列で写した位置に来る
+    // 基準点は行列で変換した位置に来る
     const m = nodeMatrix(flipped.x, flipped.y, flipped.width, flipped.height, flipped.rotation);
     const anchor = applyToPoint(m, { x: 0, y: baselineOffset(flipped, measurer) });
     expect(anchor.x).toBeCloseTo(70, 9);

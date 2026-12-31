@@ -48,7 +48,7 @@ describe("resolvePen", () => {
     expect(resolvePen(doc, drawing({ pathId: "gone", created: null }), null)).toBeNull();
   });
 
-  it("開いた輪郭なら drawing、閉じていたら終える。足す前の輪郭は pending", () => {
+  it("開いた輪郭なら drawing、閉じていたら終える。追加する前の輪郭は pending", () => {
     const continued = { pathId: "open", created: null, subpathCount: 1, baseCount: 3 } as const;
     expect(resolvePen(doc, drawing(continued), null)).toMatchObject({
       kind: "drawing",
@@ -79,7 +79,7 @@ describe("resolvePen", () => {
     const base = { pathId: "open", created: null, baseCount: 3 } as const;
     expect(resolvePen(doc, drawing({ ...base, subpathCount: 2 }), null)).toBeNull();
     expect(resolvePen(doc, drawing({ ...base, subpathCount: 1, baseCount: 4 }), null)).toBeNull();
-    // 足した輪郭: 輪郭の数が描き始め + 1 のときだけ drawing
+    // 追加した輪郭: 輪郭の数が描き始め + 1 のときだけ drawing
     const added = { pathId: "open", subpath: 1, created: "subpath" } as const;
     expect(resolvePen(doc, drawing({ ...added, subpathCount: 1 }), null)).toMatchObject({
       kind: "pending",

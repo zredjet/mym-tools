@@ -410,7 +410,7 @@ describe("layoutText: 見積もりがカーニングで大きく外れる長い�
     return { measurer: kernedMeasurer, work, width };
   }
 
-  /** 1 行を確かめる回数の上限 (`lineFit.ts` の 2 log2(個数) + 7。個数は 100,000 字)。 */
+  /** 1 行を確認する回数の上限 (`lineFit.ts` の 2 log2(個数) + 7。個数は 100,000 字)。 */
   const PROBES_PER_LINE = 2 * Math.ceil(Math.log2(100_001)) + 7;
 
   for (const [name, body, options] of [
@@ -424,7 +424,7 @@ describe("layoutText: 見積もりがカーニングで大きく外れる長い�
       const layout = layoutText(node, m);
       const lines = layout.lines.map((line) => line.text);
       expect(lines.join("")).toBe(body);
-      // 各行は収まる最大の文字数 (1 文字ずつ足して確かめる前の実装と同じ結果)
+      // 各行は収まる最大の文字数 (1 文字ずつ追加して確認する前の実装と同じ結果)
       const limit = wrapLimit(100_000);
       const font = {
         family: node.fontFamily,
@@ -439,14 +439,14 @@ describe("layoutText: 見積もりがカーニングで大きく外れる長い�
         if (next) expect(width(line + next.slice(0, 1), font)).toBeGreaterThanOrEqual(limit);
       });
       // 行全体 (1,000 字以上) を測るのは行ごとに上限の内で、渡す文字数も本文の 20 倍まで
-      // (1 文字ずつ伸ばしては測り直すと、行ごとに 1,000 回以上・合わせて 1 億字を超える)
+      // (1 文字ずつ伸ばしては再計測すると、行ごとに 1,000 回以上・合わせて 1 億字を超える)
       expect(work.longCalls).toBeLessThanOrEqual(lines.length * PROBES_PER_LINE);
       expect(work.chars).toBeLessThan(body.length * 20);
     });
   }
 });
 
-describe("layoutText: 前の探し方 (見積もりから 1 つずつ確かめる) と同じ結果", () => {
+describe("layoutText: 前の探し方 (見積もりから 1 つずつ確認する) と同じ結果", () => {
   /** `largestFitting` を前の探し方に差し替えた `layoutText` を読み込む。 */
   async function importLinearLayout(): Promise<LayoutText> {
     vi.resetModules();

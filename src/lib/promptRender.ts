@@ -1,5 +1,5 @@
 /**
- * プロンプト本文の `{{name}}` を `variables` で差し込んだ完成プロンプトを返す
+ * プロンプト本文の `{{name}}` を `variables` で挿入した完成プロンプトを返す
  * (`docs/data-model.md` §10.1 / `docs/module-contract.md` §12.1)。
  *
  * Rust 側 `template::render_template` (`src-tauri/src/modules/prompt/template.rs`)

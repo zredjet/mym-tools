@@ -9,7 +9,7 @@
  *   全体を表示する。読めない payload はエラーを出し、エディタを出さない (編集させない)
  * - 保存: 本文の編集と進行中のジェスチャーを確定してから、`checkSavable` → `toPayload` で保存する。
  *   未保存かどうかは、保存した時点の `revision` とタイトル・タグで判定する
- * - 作品の切替・新規・削除・画面を離れる・ウィンドウを閉じる前に、本文の編集を終えてから未保存を確かめる。
+ * - 作品の切替・新規・削除・画面を離れる・ウィンドウを閉じる前に、本文の編集を終えてから未保存を確認する。
  *   取込の途中は作品を切り替えない
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -88,7 +88,7 @@ function readSelection(element: HTMLElement) {
  * - `"save"` (⌘S と保存ボタン): 編集を終えない。打った値を文書に入れるだけで、続けて打てるようにする
  *   (キーが body へ行き、続けて押した Backspace などが選択中の図形に効かないように)
  * - `"leave"` (作品の切替、新規、削除、画面の移動、閉じる、同じ URL への開き直しの確認の前):
- *   編集を終えてから確かめる
+ *   編集を終えてから確認する
  *
  * 1. キャンバスのポインターのドラッグは、途中で確定せずに取り消す (Esc と同じ。ツールの `onCancel`)
  * 2. エディタの中の入力欄 (本文の編集欄を除く) にフォーカスがあれば、打ちかけの値を入れる。
@@ -133,13 +133,13 @@ function flushEdits(mode: "save" | "leave"): void {
   }
 }
 
-/** Rust の Eager-on-Read が古い版 (v1 / v2) を今の版へ変換できなかった (行は古い版のまま残っている)。 */
+/** Rust の Eager-on-Read が古いバージョン (v1 / v2) を今のバージョンへ変換できなかった (行は古いバージョンのまま残っている)。 */
 const isUpgradeFailure = (cause: unknown) =>
   typeof cause === "object" &&
   cause !== null &&
   (cause as { code?: unknown }).code === "payload_upgrade_failed";
 
-/** 作品を開けなかった理由 (Rust の Eager-on-Read が古い版を今の版へ変換できなかった場合を含む)。 */
+/** 作品を開けなかった理由 (Rust の Eager-on-Read が古いバージョンを今のバージョンへ変換できなかった場合を含む)。 */
 function describeOpenError(cause: unknown): string {
   if (isUpgradeFailure(cause))
     return `この作品は新しい形式に変換できないため開けません。元のデータは変えずに残しています。理由: ${describeInvokeError(cause)}`;
@@ -148,7 +148,7 @@ function describeOpenError(cause: unknown): string {
 
 /**
  * 作品を開けなかったこと。`rescuable` は、変換できない v1 の作品で、元の SVG を書き出せる
- * (`vector_export_original_svg`、ADR-0027)。変換の失敗からは元の版が分からないので、壊れた v2 の行
+ * (`vector_export_original_svg`、ADR-0027)。変換の失敗からは元のバージョンが分からないので、壊れた v2 の行
  * (§3.9) でも true になる。そのときは書き出しが「元の形式で保存されていません」と理由を出す。
  */
 interface Failure {
@@ -233,12 +233,12 @@ function VectorWorkspacePage({
   const dirty =
     ready && (revision !== baseline.revision || title !== baseline.title || tags !== baseline.tags);
 
-  // 未保存の確認はイベントの中で行うので、最新の値を ref に写しておく
+  // 未保存の確認はイベントの中で行うので、最新の値を ref にコピーしておく
   const latest = useRef({ phase, title, tags, baseline, working, currentId });
   useEffect(() => {
     latest.current = { phase, title, tags, baseline, working, currentId };
   });
-  /** 本文の編集とジェスチャーを確定してから、未保存の変更があるか確かめる。 */
+  /** 本文の編集とジェスチャーを確定してから、未保存の変更があるか確認する。 */
   const hasUnsavedChanges = useCallback(() => {
     const now = latest.current;
     if (now.phase !== "ready") return false;
@@ -278,7 +278,7 @@ function VectorWorkspacePage({
   );
 
   // 新規・削除・最初の保存は URL を変えないので、あとでその URL へ移動してもこの画面は作り直されない。
-  // そのときは URL の作品を開き直す。編集の途中のものを入れてから (`hasUnsavedChanges`) 未保存を確かめる
+  // そのときは URL の作品を開き直す。編集の途中のものを入れてから (`hasUnsavedChanges`) 未保存を確認する
   const handledNavigation = useRef(navigationKey);
   useEffect(() => {
     if (handledNavigation.current === navigationKey) return;
@@ -463,7 +463,7 @@ function VectorWorkspacePage({
     [run, projectId, title, tags, currentId, refresh],
   );
 
-  /** 未保存の変更を破棄してよいか確かめてから `action` を行う。処理中と取込の途中は何もしない。 */
+  /** 未保存の変更を破棄してよいか確認してから `action` を行う。処理中と取込の途中は何もしない。 */
   const guard = useCallback(
     (action: () => void) => {
       if (busyLock.current) return;
@@ -697,7 +697,7 @@ function VectorWorkspacePage({
               flushEdits("leave");
               setConfirmation({
                 message: failure?.rescuable
-                  ? "この作品を削除しますか？ 削除すると元に戻せません。先に「元の SVG を書き出す」で中身を取り出せます。"
+                  ? "この作品を削除しますか？ 削除すると元に戻せません。先に「元の SVG を書き出す」で内容を取り出せます。"
                   : "この作品を削除しますか？",
                 action: () =>
                   void run(

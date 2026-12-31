@@ -282,7 +282,7 @@ fn client() -> Result<&'static reqwest::Client, AppError> {
 #[derive(Debug, PartialEq, Eq)]
 enum RedirectDecision {
     Follow,
-    /// https から http への切り替え。暗号化されていない接続へ黙って移らない
+    /// https から http への切り替え。暗号化されていない接続へ通知せずに移らない
     StopDowngrade,
     TooMany,
 }

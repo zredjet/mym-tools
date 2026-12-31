@@ -57,7 +57,7 @@ describe("右クリックのメニューを開く速さ", () => {
     const ms = timeEntries(clipboard);
     expect(ms).toBeLessThan(BUDGET_MS);
 
-    // 何もない所のメニュー (クリップボードは大きいまま)
+    // 何もない場所のメニュー (クリップボードは大きいまま)
     editorStore.getState().setSelection([]);
     expect(timeEntries(clipboard)).toBeLessThan(BUDGET_MS);
   }, 30_000);

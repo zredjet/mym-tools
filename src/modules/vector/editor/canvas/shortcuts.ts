@@ -5,10 +5,10 @@
  * - 現在のツールの `onKeyDown` が先に受け、false を返したときだけここを引く
  * - Cmd/Ctrl+1〜6、Cmd/Ctrl+\、Cmd/Ctrl+B はアプリ全体の割当 (`ui-design.md` §8.1) なので使わない
  * - 編集のショートカット (Undo、コピー、削除、矢印、グループ化、重なり順など) は
- *   「選択と変形」のセッションが「編集」の節に足す
+ *   「選択と変形」のセッションが「編集」の節に追加する
  * - 第 2 段階 (§5.4): 担当ごとに節を分け、節ごとに `XXX_SHORTCUTS` の配列を置いて `CANVAS_SHORTCUTS` の
  *   末尾で並べる (並行の作業が同じ行を変えないため)。G は「変換」(`CONVERT_SHORTCUTS`)。
- *   E (反転)、F (ペン)、H (鉛筆)、I (線のアウトライン化) も同じ形で自分の節を足す
+ *   E (反転)、F (ペン)、H (鉛筆)、I (線のアウトライン化) も同じ形で自分の節を追加する
  */
 import {
   copySelection,
@@ -85,7 +85,7 @@ const tool = (id: string, key: string, toolId: ToolId): Shortcut => ({
 });
 
 // ---- 変換 (G。§5.4) ----
-// パスに変換とブーリアン演算。中身は `panels/sections/convertActions.ts` (「変換」の節のボタンと同じ動作)。
+// パスに変換とブーリアン演算。内容は `panels/sections/convertActions.ts` (「変換」の節のボタンと同じ動作)。
 // 点の編集中は効かせない (§4.13.3。`pathEdit` ツールが先に受け、ここでも何もしない)
 export const CONVERT_SHORTCUTS: Shortcut[] = [
   {
@@ -130,7 +130,7 @@ export const PENCIL_SHORTCUTS: Shortcut[] = [
 ];
 
 // ---- 線のアウトライン化 (I。§5.4) ----
-// 中身は `outline/convertAction.ts` (「変換」の節のボタンと同じ動作)。点の編集中は `pathEdit` ツールが先に受けて止める
+// 内容は `outline/convertAction.ts` (「変換」の節のボタンと同じ動作)。点の編集中は `pathEdit` ツールが先に受けて止める
 export const OUTLINE_SHORTCUTS: Shortcut[] = [
   {
     id: "convert.outline",

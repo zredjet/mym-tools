@@ -16,7 +16,7 @@ import {
 const modifiers = { shiftKey: false, altKey: false, metaKey: false, ctrlKey: false };
 
 describe("toCanvasPointerEvent", () => {
-  it("キャンバスの左上を原点にした画面座標と、表示位置で写したページ座標", () => {
+  it("キャンバスの左上を原点にした画面座標と、表示位置で変換したページ座標", () => {
     const event = toCanvasPointerEvent(
       { ...modifiers, clientX: 110, clientY: 70, shiftKey: true },
       { x: 10, y: 20 },

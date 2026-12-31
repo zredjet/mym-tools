@@ -3,7 +3,7 @@
  *
  * - 画像: data URL を mime と base64 に分け、読み込んで本来の大きさを求める。読み込めなければ取り込まない
  * - SVG: Rust の `vector_read_file` と共有する SVG ポリシー (`src/modules/vector/policy/svg-policy.js` の `validateSvg`) を通し、
- *   抽出した文字が読む関数の返した `text` (Rust の抽出結果) と一致することを確かめる。
+ *   抽出した文字が読む関数の返した `text` (Rust の抽出結果) と一致することを確認する。
  *   抽出が分かれる文字 (U+0085 をそのまま書いたものなど) はポリシーが両方で拒否するが、念のため照合する
  */
 import policy from "../../policy/policy.json";
@@ -46,7 +46,7 @@ export const measureImageInBrowser: MeasureImage = (dataUrl) =>
 
 /**
  * `data:image/png;base64,...` を mime と base64 に分ける。形が違えば null。
- * 20 MiB の文字列にも正規表現を当てない (先頭だけを見る)。
+ * 20 MiB の文字列にも正規表現を適用しない (先頭だけを見る)。
  */
 export function parseImageDataUrl(dataUrl: string): { mime: ImageMime; data: string } | null {
   const comma = dataUrl.indexOf(",");

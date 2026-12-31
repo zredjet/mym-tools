@@ -269,7 +269,7 @@ impl TargetEncoder {
         self.annotate(piece, &positions);
     }
 
-    /// 表せない文字の行・桁と、警告の対象になる文字を 1 回の走査で拾う。
+    /// 表せない文字の行・桁と、警告の対象になる文字を 1 回の走査で取得する。
     fn annotate(&mut self, piece: &str, positions: &[usize]) {
         let legacy = self.encoder.is_some();
         let needs_warning = |ch: char| {

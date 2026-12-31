@@ -10,7 +10,7 @@ function random(seed: number): () => number {
   };
 }
 
-/** 前の探し方: 見積もりから 1 つずつ戻し、まだ入るなら 1 つずつ足す。 */
+/** 前の探し方: 見積もりから 1 つずつ戻し、まだ入るなら 1 つずつ追加する。 */
 function linearFitting(lo: number, hi: number, guess: number, fits: (count: number) => boolean) {
   let count = Math.min(hi, Math.max(lo, guess));
   while (count > lo && !fits(count)) count--;
@@ -18,10 +18,10 @@ function linearFitting(lo: number, hi: number, guess: number, fits: (count: numb
   return count;
 }
 
-/** 探す範囲の個数に対する、確かめる回数の上限 (`lineFit.ts` の説明の 2 log2(個数) + 7)。 */
+/** 探す範囲の個数に対する、確認する回数の上限 (`lineFit.ts` の説明の 2 log2(個数) + 7)。 */
 const probeLimit = (range: number) => 2 * Math.ceil(Math.log2(range + 1)) + MAX_PREDICTIONS + 3;
 
-/** 先頭から `boundary` 個までが収まる行 (1 つの幅は 1)。確かめた回数を数える。 */
+/** 先頭から `boundary` 個までが収まる行 (1 つの幅は 1)。確認した回数を数える。 */
 function line(boundary: number) {
   const probed: number[] = [];
   const probe = (count: number): FitProbe => {
@@ -106,7 +106,7 @@ describe("predictCount", () => {
     expect(predictCount(10, 1e9, 2000, 3, 5000, sums)).toBe(3);
   });
 
-  it("幅か和が 0 以下なら、確かめた個数のまま", () => {
+  it("幅か和が 0 以下なら、確認した個数のまま", () => {
     expect(predictCount(10, 0, 2000, 1, 5000, sums)).toBe(10);
     expect(predictCount(10, 20, 2000, 1, 5000, () => 0)).toBe(10);
     expect(predictCount(10, Number.NaN, 2000, 1, 5000, sums)).toBe(10);

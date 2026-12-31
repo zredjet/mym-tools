@@ -116,10 +116,10 @@ type PreparedStorage = (Arc<dyn StorageService>, Arc<dyn BackupService>);
 /// 起動時のストレージの準備。この順に行い、どれかが失敗したら起動を止める (エラーの文を返す)。
 ///
 /// 1. DB schema migration を `SqliteStorage::open` の外で行う (ADR-0011 §2.4。pre-migration バックアップ)
-/// 2. SQLite を開いて schema を確かめる (`data-model.md` §4 / §13)
+/// 2. SQLite を開いて schema を確認する (`data-model.md` §4 / §13)
 /// 3. バックアップサービス (ADR-0007)
 /// 4. Link / Memo 分離前の単独 Memo の再所属 (ADR-0016。`pre-split-linkmemo`)
-/// 5. payload の版を上げたモジュールの、最初の変換の前のバックアップ (ADR-0027。`pre-payload-<id>-v<N>`)
+/// 5. payload のバージョンを上げたモジュールの、最初の変換の前のバックアップ (ADR-0027。`pre-payload-<id>-v<N>`)
 ///
 /// 5. は Eager-on-Read が動きうる処理 (`AppState` の command) より前に終える。
 fn prepare_storage(
@@ -186,19 +186,19 @@ fn migrate_linkmemo_split_with_backup(
     Ok(moved)
 }
 
-/// payload の引き上げ前のバックアップ (`pre-payload-<module_id>-v<版>`) のファイル名の prefix。
+/// payload の引き上げ前のバックアップ (`pre-payload-<module_id>-v<バージョン>`) のファイル名の prefix。
 fn payload_upgrade_backup_prefix(module_id: &str, version: u32) -> String {
     format!("pre-payload-{module_id}-v{version}")
 }
 
-/// payload の版を上げたモジュールに古い版の行があり、その版への引き上げのためのバックアップを
+/// payload のバージョンを上げたモジュールに古いバージョンの行があり、そのバージョンへの引き上げのためのバックアップを
 /// まだ取っていなければ、pre-op backup を 1 回取って `meta` に記録する (ADR-0027)。
 ///
-/// - 記録 (`meta.payload_upgrade_backup.<module_id>`) が今の版以上なら、行を調べずに飛ばす
-/// - 古い版の行が無ければ取らない (記録もしない)。取込は変換してから書く。古い版の行が後から入る
-///   道は、記録の無いバックアップのリストア (`core_backup_restore` がその場で取り直す) と、記録が
-///   付いた後に旧版のアプリで作った行 (防がない。ADR-0027 の Consequences)
-/// - 変換できない行は古い版のまま残るので、記録が無いと起動のたびに取ることになる。そのための記録
+/// - 記録 (`meta.payload_upgrade_backup.<module_id>`) が今のバージョン以上なら、行を調べずに飛ばす
+/// - 古いバージョンの行が無ければ取らない (記録もしない)。取込は変換してから書く。古いバージョンの行が後から入る
+///   経路は、記録の無いバックアップのリストア (`core_backup_restore` がその場で取り直す) と、記録が
+///   付いた後に旧バージョンのアプリで作った行 (防がない。ADR-0027 の Consequences)
+/// - 変換できない行は古いバージョンのまま残るので、記録が無いと起動のたびに取ることになる。そのための記録
 /// - stateless モジュールは行を持たないので見ない
 ///
 /// 戻り値は取ったバックアップの prefix。失敗は呼び出し側が起動の失敗にする。
@@ -292,7 +292,7 @@ mod startup_data_migration_tests {
             .is_empty());
     }
 
-    /// 版だけを持つテスト用のモジュール
+    /// バージョンだけを持つテスト用のモジュール
     struct Versioned(&'static str, u32);
     impl module::ModuleBackend for Versioned {
         fn id(&self) -> &'static str {
@@ -359,7 +359,7 @@ mod startup_data_migration_tests {
         .unwrap();
         assert!(taken.is_empty());
 
-        // 次に版を上げたときは、その版のためにもう一度取る
+        // 次にバージョンを上げたときは、そのバージョンのためにもう一度取る
         let modules: Vec<Arc<dyn module::ModuleBackend>> = vec![Arc::new(Versioned("vector", 3))];
         let taken = take_payload_upgrade_backups(&storage, &modules, |_| Ok(())).unwrap();
         assert_eq!(taken, vec!["pre-payload-vector-v3".to_string()]);
@@ -426,12 +426,12 @@ mod startup_data_migration_tests {
                 prefix: pre_payload_prefix(CURRENT)
             }
         );
-        // バックアップの中の行は v1 のまま (変換の前の控え)
+        // バックアップの中の行は v1 のまま (変換の前のバックアップ)
         let copy = SqliteStorage::open(&records[0].path).unwrap();
         assert!(copy.has_items_older_than("vector", CURRENT).unwrap());
     }
 
-    /// pre-op のフォルダにある、版 `version` の引き上げの前のバックアップ。
+    /// pre-op のフォルダにある、バージョン `version` の引き上げの前のバックアップ。
     fn pre_payload_backups_for(backups_root: &std::path::Path, version: u32) -> Vec<String> {
         let prefix = format!("{}-", pre_payload_prefix(version));
         let mut names: Vec<String> = std::fs::read_dir(backups_root.join("pre-op"))
@@ -450,8 +450,8 @@ mod startup_data_migration_tests {
         pre_payload_backups_for(backups_root, CURRENT)
     }
 
-    /// 版を 3 にしたとき、起動の手順が v1 と v2 の行の最初の変換の前に `pre-payload-vector-v3` を
-    /// 1 回だけ取り、行は変えない (ADR-0027 の規則 1、§3.9)。版が 2 のときに v2 の分を取った後でも取る。
+    /// バージョンを 3 にしたとき、起動の手順が v1 と v2 の行の最初の変換の前に `pre-payload-vector-v3` を
+    /// 1 回だけ取り、行は変えない (ADR-0027 の規則 1、§3.9)。バージョンが 2 のときに v2 のバックアップを取った後でも取る。
     #[test]
     fn startup_takes_the_v3_backup_once_for_v1_and_v2_rows() {
         for rows in [&[1u32, 2][..], &[1], &[2]] {
@@ -478,7 +478,7 @@ mod startup_data_migration_tests {
                         .unwrap();
                 }
             }
-            // 版が 2 のアプリで一度起動していた (v1 の行があれば v2 の分を取る)
+            // バージョンが 2 のアプリで一度起動していた (v1 の行があれば v2 のバックアップを取る)
             let (storage, _backup) =
                 prepare_storage(&db_path, &backups_root, &module_backends_at(2)).unwrap();
             let v2_backups = pre_payload_backups_for(&backups_root, 2).len();
@@ -511,8 +511,8 @@ mod startup_data_migration_tests {
         }
     }
 
-    /// 起動時のバックアップの接頭辞は、モジュールの版の定数から決まる (今の版は本物の `VectorModule`、v3 は
-    /// 版が 2 の間は `VectorModuleAt(3)`)。
+    /// 起動時のバックアップの接頭辞は、モジュールのバージョンの定数から決まる (今のバージョンは本物の `VectorModule`、v3 は
+    /// バージョンが 2 の間は `VectorModuleAt(3)`)。
     #[test]
     fn payload_backup_prefix_follows_the_version_constant() {
         for version in versions() {

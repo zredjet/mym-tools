@@ -1,5 +1,5 @@
 //! payload v3 の契約 (`model/fixtures/payload-v3.json`、`model/limits.json`) と、v2 → v3 の変換、
-//! 版が 3 のときの `upgrade_payload` / `validate_payload` の経路 (`docs/canvas-editor-design.md` §3)。
+//! バージョンが 3 のときの `upgrade_payload` / `validate_payload` の経路 (`docs/canvas-editor-design.md` §3)。
 
 use super::scene::{search_text, validate, validate_v3, LIMITS};
 use super::testing::{
@@ -89,7 +89,7 @@ fn contract_valid_large_cases_reach_the_limits() {
     assert!(total.iter().all(|n| *n <= LIMITS.max_path_points));
 }
 
-/// 各 invalid が、reason に書いた規則で落ちる (別の規則で偶然落ちていない) ことを、拒否の理由で確かめる。
+/// 各 invalid が、reason に書いた規則で落ちる (別の規則で偶然落ちていない) ことを、拒否の理由で確認する。
 #[test]
 fn contract_invalid_cases_fail_for_the_documented_reason() {
     let expected = [
@@ -267,7 +267,7 @@ fn contract_invalid_cases_fail_for_the_documented_reason() {
 fn contract_upgrade_cases() {
     let upgrade = cases("upgrade");
     assert_eq!(upgrade.len(), 8, "契約データの upgrade が変わった");
-    // 版が 3 なら本物の VectorModule、2 の間は VectorModuleAt(3)
+    // バージョンが 3 なら本物の VectorModule、2 の間は VectorModuleAt(3)
     let module = vector_backend_at(3);
     for case in upgrade {
         let name = &case["name"];
@@ -320,7 +320,7 @@ fn v2_to_v3_adds_only_rotation_and_stroke_defaults() {
     for case in cases("upgrade").iter().filter(|case| case["from"] == 2) {
         let input = &case["input"];
         let output = upgrade_v2(input).unwrap();
-        // 足したものを消すと入力に戻る
+        // 追加したものを消すと入力に戻る
         let mut stripped = output.clone();
         for node in stripped["nodes"].as_object_mut().unwrap().values_mut() {
             let node = node.as_object_mut().unwrap();
@@ -385,7 +385,7 @@ fn broken_v2_is_an_upgrade_error() {
 
 #[test]
 fn v3_rejects_v2_shaped_documents_and_v2_rejects_v3_documents() {
-    // empty は両方の版で同じ形
+    // empty は両方のバージョンで同じ形
     validate(&valid_payload(2, "empty")).unwrap();
     validate_v3(&valid_payload(3, "empty")).unwrap();
     assert!(reason(validate_v3(&valid_payload(2, "full"))).contains("rotation がありません"));
@@ -400,11 +400,11 @@ fn v3_rejects_v2_shaped_documents_and_v2_rejects_v3_documents() {
 
 #[test]
 fn search_text_goes_into_booleans_like_groups() {
-    // ブーリアンの子は文字を持てないので、拾う文字は変わらない。たどる順だけを確かめる
+    // ブーリアンの子は文字を持てないので、取得する文字は変わらない。たどる順だけを確認する
     let mut payload = valid_payload(3, "full");
     payload["nodes"]["bool1"]["children"] = json!(["brect", "bellipse", "bpath", "bbool"]);
     assert_eq!(search_text(&payload), payload["text"]);
-    // 子に text を入れた (検証は通らない) 文書でも、group と同じく子をたどって拾う
+    // 子に text を入れた (検証は通らない) 文書でも、group と同じく子をたどって取得する
     payload["nodes"]["group1"]["children"] = json!(["line1"]);
     payload["nodes"]["bool1"]["children"] = json!(["brect", "text1"]);
     assert_eq!(
@@ -415,7 +415,7 @@ fn search_text_goes_into_booleans_like_groups() {
 
 #[test]
 fn version_routes() {
-    // 版が 2: v1 → v2 だけ。v2 → v3 は呼ばない
+    // バージョンが 2: v1 → v2 だけ。v2 → v3 は呼ばない
     let at2 = VectorModuleAt(2);
     assert!(matches!(
         at2.upgrade_payload(2, valid_payload(2, "full")),
@@ -424,7 +424,7 @@ fn version_routes() {
     at2.validate_payload(&valid_payload(2, "full")).unwrap();
     assert!(at2.validate_payload(&valid_payload(3, "full")).is_err());
 
-    // 版が 3: v1 → v2 (v2 の検証) → v3 (v3 の検証)
+    // バージョンが 3: v1 → v2 (v2 の検証) → v3 (v3 の検証)
     let at3 = vector_backend_at(3);
     let v1 = &cases("upgrade")[0]["input"];
     let v2 = at3.upgrade_payload(1, v1.clone()).unwrap();
@@ -444,7 +444,7 @@ fn version_routes() {
         Err(ModuleError::UnknownPayloadVersion(4))
     ));
 
-    // 本物のモジュールは版の定数どおり
+    // 本物のモジュールはバージョンの定数どおり
     assert_eq!(VectorModule.current_payload_version(), CURRENT);
     VectorModule
         .validate_payload(&valid_payload(CURRENT, "full"))

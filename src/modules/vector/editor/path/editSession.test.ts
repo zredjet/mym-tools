@@ -62,7 +62,7 @@ describe("選んでいる点", () => {
     expect(allPointRefs(subpaths)).toHaveLength(4);
   });
 
-  it("変わったときだけ購読者に知らせ、スナップショットは変わるまで同じ", () => {
+  it("変わったときだけ購読者に通知し、スナップショットは変わるまで同じ", () => {
     const doc = pathEditDocument();
     const listener = vi.fn();
     const unsubscribe = subscribePathEdit(listener);

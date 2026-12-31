@@ -24,7 +24,7 @@ export function screenToPage(viewport: Viewport, point: Point): Point {
   return { x: point.x / viewport.zoom + viewport.x, y: point.y / viewport.zoom + viewport.y };
 }
 
-/** ページ座標を画面座標へ写す `transform`。 */
+/** ページ座標を画面座標へ変換する `transform`。 */
 export function viewportTransform(viewport: Viewport): string {
   const { x, y, zoom } = viewport;
   return `matrix(${zoom} 0 0 ${zoom} ${-x * zoom} ${-y * zoom})`;

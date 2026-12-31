@@ -83,7 +83,7 @@ describe("validatePayload の個別の規則", () => {
     expect(validatePayload(payload)).toMatch(/line1\.stroke/);
   });
 
-  it("深さの上限を確かめる", () => {
+  it("深さの上限を確認する", () => {
     const payload = full();
     // frame2 の下に 32 段の frame をつなげると、ページ直下の frame2 を含めて深さ 33
     let parent = payload["nodes"].frame2;
@@ -101,7 +101,7 @@ describe("validatePayload の個別の規則", () => {
     expect(validatePayload(payload)).toBeNull();
   });
 
-  it("PNG の 1 辺の上限を確かめる", () => {
+  it("PNG の 1 辺の上限を確認する", () => {
     const payload = full();
     const bytes = Uint8Array.from(atob(payload["assets"].img1.data), (c) => c.charCodeAt(0));
     new DataView(bytes.buffer).setUint32(16, 16385);
@@ -109,7 +109,7 @@ describe("validatePayload の個別の規則", () => {
     expect(validatePayload(payload)).toMatch(/img1\.data/);
   });
 
-  it("JPEG と WebP の先頭バイトを確かめる", () => {
+  it("JPEG と WebP の先頭バイトを確認する", () => {
     const payload = full();
     payload["assets"].img1.mime = "image/jpeg";
     payload["assets"].img1.data = btoa("\xff\xd8\xff\xe0abcd");
@@ -126,7 +126,7 @@ describe("validatePayload の個別の規則", () => {
     expect(validatePayload(payload)).toMatch(/base64/);
   });
 
-  // Rust の base64 0.22 `STANDARD` で確かめた合否 (PR #165 の検証が使う)
+  // Rust の base64 0.22 `STANDARD` で確認した合否 (PR #165 の検証が使う)
   it.each([
     ["/9j/4A==", true], // FF D8 FF E0
     ["/9j/4B==", false], // 最後の文字の使わないビットが 0 でない

@@ -30,7 +30,7 @@
 | Frontend | TypeScript | `ModuleDefinition` | UI 登録 / ルーティング / 検索結果整形 |
 | Backend | Rust | `ModuleBackend` (trait) | payload バリデーション / 検索インデックス生成 / payload アップグレード |
 
-両者は**同じ `id` 文字列**を持つことで紐付けられる。各 registry は ID の形式と一意性を検査し、アプリ本体描画前に `core_module_ids` の全 backend ID と frontend ID の集合を照合する。不一致や重複があればアプリは起動を停止する (黙って動作しない)。
+両者は**同じ `id` 文字列**を持つことで紐付けられる。各 registry は ID の形式と一意性を検査し、アプリ本体描画前に `core_module_ids` の全 backend ID と frontend ID の集合を照合する。不一致や重複があればアプリは起動を停止する (通知せずに動作しない)。
 
 ```
    Frontend (React)              Backend (Rust)
@@ -258,7 +258,7 @@ export interface ItemRow {
 #### `category`
 - Frontend registry が定義する表示専用 metadata。省略時は `other`
 - カテゴリはサイドバーと設定画面のグルーピングにだけ使い、module ID、route、IPC、保存、検索、権限の境界にはしない
-- カテゴリ定義と順序の正典は `src/modules/registry.ts` とする (ADR-0014)
+- カテゴリ定義と順序の定義元は `src/modules/registry.ts` とする (ADR-0014)
 
 #### `enabledByDefault`
 - `settings.json` の `core.module_enabled.<id>` が無いときの既定値
@@ -418,7 +418,7 @@ Phase 1 では、モジュールに渡す共有コンテキスト (`CoreContext`
 
 ### 5.3 モジュール固有 IPC コマンドの登録
 
-モジュールは標準 CRUD 以外の独自コマンドを定義できる (例: 変数差し込み / OS ファイラー起動 / ハッシュ計算)。
+モジュールは標準 CRUD 以外の独自コマンドを定義できる (例: 変数の埋め込み / OS ファイラー起動 / ハッシュ計算)。
 ただし**実装上の制約**として、Tauri の `generate_handler!` マクロは全コマンドを 1 か所に列挙するのが安全。
 モジュールごとに `invoke_handler` を継ぎ足す API は macro 展開と相性が悪い。
 
@@ -533,7 +533,7 @@ fn upgrade_payload(
 ```
 
 StorageService は from_version + 1 にしてもう一度 `upgrade_payload()` を呼ぶ、という形で **1 段階ずつチェイン**させる。
-モジュールは「v1 → 現行版」のショートカットを書く必要がない。
+モジュールは「v1 → 現行バージョン」のショートカットを書く必要がない。
 
 ### 7.3 失敗時の取扱い
 
@@ -541,15 +541,15 @@ data-model.md §7.6 に準拠する。`AppError::PayloadUpgradeFailed` は `Modu
 
 #### 未来バージョンの検出
 
-`item.payload_schema_version > module.current_payload_version()` の場合 (新版アプリで作ったデータを旧版アプリで開いた場合):
+`item.payload_schema_version > module.current_payload_version()` の場合 (新バージョンアプリで作ったデータを旧バージョンアプリで開いた場合):
 
 - StorageService は **`upgrade_payload()` を呼び出さず**、直接 `AppError::UnsupportedFuturePayloadVersion { module_id, item_version, current_version }` を返す
-- ダウングレードは行わない (旧版アプリが新版データの構造を理解できる保証がないため)
+- ダウングレードは行わない (旧バージョンアプリが新バージョンデータの構造を理解できる保証がないため)
 - 呼び出し側はコンテキストに応じて以下の振る舞いを取る:
   - **個別 read (詳細表示)**: エラーを UI に表示し、当該 item の表示を停止する。他の item には影響しない
   - **一覧 read**: §7.6 の「破損項目」マーカーと同等の表示。一覧自体は止めない
   - **インポート時**: その item をスキップ集計に加え、ユーザーに「アプリを最新版に更新してください」を案内する
-  - **大規模検出時 (例: 起動時の整合性チェックで多数の future version が検出される)**: アプリ起動を停止しエラー画面を出す (data-model.md §7.6 の「黙って動作させない」方針)
+  - **大規模検出時 (例: 起動時の整合性チェックで多数の future version が検出される)**: アプリ起動を停止しエラー画面を出す (data-model.md §7.6 の「通知せずに動作させない」方針)
 
 ---
 
@@ -606,7 +606,7 @@ isStateless: true
 
 ### 10.2 インポート
 - コアが JSON を読み、各 item に対して以下をモジュールに依頼する:
-  1. `upgrade_payload()` を必要回数呼んで現行版に揃える
+  1. `upgrade_payload()` を必要回数呼んで現行バージョンに揃える
   2. `validate_payload()` で検証
   3. `index_text()` で search_text を生成
 - モジュール側に「インポート開始/終了」フックは無い (ステートを持たないため)
@@ -653,7 +653,7 @@ src/modules/<id>/
 ## 12. Phase 1 モジュールの契約サマリ
 
 各モジュールが ModuleBackend / ModuleDefinition で何を実装するかの一覧。
-詳細仕様は `requirements.md` §2.2 と `data-model.md` §10 を正とする。
+詳細仕様は `requirements.md` §2.2 と `data-model.md` §10 を優先する。
 
 コマンド名・イベント名はすべて underscore 形式 (§5.3) で統一する。
 
@@ -663,7 +663,7 @@ src/modules/<id>/
 | `id` | `prompt` |
 | `is_stateless` | false |
 | `current_payload_version` | 1 |
-| 固有 IPC コマンド | `prompt_render_template` (変数差し込み後の本文生成) |
+| 固有 IPC コマンド | `prompt_render_template` (変数の埋め込み後の本文生成) |
 | `index_text` の対象 | `body` |
 | 変数名の許容文字 | **Unicode letter / number + `_`** (PR-AD / `data-model.md` §10.1)。ASCII (`topic` / `lang_1`) + CJK (`言語` / `トピック`) を許容、空白 / 記号は silently 無視 |
 
@@ -805,9 +805,9 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 
 全14モジュールは `is_stateless = true`、`searchAdapter` なし、payloadなしとする。ローカル完結の13モジュールは `enabledByDefault = true`、ネットワーク通信する `http` のみ `false` とする。
 
-`charcount` のShift_JISバイト数は、encoding_rsのShift_JIS encoderで2バイトになるBMP文字のビットマップ (`src/modules/charcount/sjisTable.json`) と、1バイトになる文字の規則で数える。`TextDecoder` から実行時に表を作らない (WebViewやICUの版で結果が変わるため)。表と規則がencoding_rsと一致することは `src-tauri/src/modules/charcount/mod.rs` のテストで確かめ、同じテストを `MYM_REGENERATE_SJIS_TABLE=1` で実行すると表を作り直す。
+`charcount` のShift_JISバイト数は、encoding_rsのShift_JIS encoderで2バイトになるBMP文字のビットマップ (`src/modules/charcount/sjisTable.json`) と、1バイトになる文字の規則で数える。`TextDecoder` から実行時に表を作らない (WebViewやICUのバージョンで結果が変わるため)。表と規則がencoding_rsと一致することは `src-tauri/src/modules/charcount/mod.rs` のテストで確認し、同じテストを `MYM_REGENERATE_SJIS_TABLE=1` で実行すると表を作り直す。
 
-`jsonfmt` は `JSON.parse` → `JSON.stringify` の往復で整形しない。往復させると、大きな整数の桁落ち、`1.0` → `1`、`1e400` → `null`、重複したキーの消失が黙って起こり、構文エラーの位置もWebView (V8 / JavaScriptCore) ごとに違う形でしか取れないためである。`src/modules/jsonfmt/jsonFormat.ts` の自作パーサでRFC 8259に沿って検証し、数値と文字列 (キーを含む) は入力の書き方のまま持って、空白・改行だけを組み替える。キーの並べ替えは、エスケープを解いたキーをUTF-16コード単位の昇順で安定ソートし、配列の順序は変えない。同じオブジェクト内で重複したキーは両方残し、先頭20件の位置を警告として返す。先頭のBOM (U+FEFF) は取り除いて知らせる。上限は入力1 MiB (UTF-16コード単位)、入れ子512段、結果8 MiBで、超えた時は結果を出さない。エラーの位置は行 (LF / CRLF / CRを1つの改行として数える) とUTF-16コード単位の列で返す。
+`jsonfmt` は `JSON.parse` → `JSON.stringify` の往復で整形しない。往復させると、大きな整数の桁落ち、`1.0` → `1`、`1e400` → `null`、重複したキーの消失が通知せずに起こり、構文エラーの位置もWebView (V8 / JavaScriptCore) ごとに違う形でしか取れないためである。`src/modules/jsonfmt/jsonFormat.ts` の自作パーサでRFC 8259に沿って検証し、数値と文字列 (キーを含む) は入力の書き方のまま持って、空白・改行だけを組み替える。キーの並べ替えは、エスケープを解いたキーをUTF-16コード単位の昇順で安定ソートし、配列の順序は変えない。同じオブジェクト内で重複したキーは両方残し、先頭20件の位置を警告として返す。先頭のBOM (U+FEFF) は取り除いて通知する。上限は入力1 MiB (UTF-16コード単位)、入れ子512段、結果8 MiBで、超えた時は結果を出さない。エラーの位置は行 (LF / CRLF / CRを1つの改行として数える) とUTF-16コード単位の列で返す。
 
 ### 12.12 M-PNG最適化
 
@@ -844,7 +844,7 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 | 出力契約 | 読めないバイトか表せない文字が1つでもあれば書かない (`rejected`)。同じdirectoryの一時ファイルからatomic replace。出力先が入力と同じファイル (hardlinkを含む) かdirectoryなら拒否。拡張子は問わない |
 | `index_text` の対象 | なし |
 
-判定・復号は `src-tauri/src/modules/text_encoding.rs` の共通処理を使い、`csvview` も同じものを使う (モジュール同士は直接依存しない)。復号・符号化は encoding_rs の `_without_replacement` 系だけを使い、置換文字や数値文字参照で黙って成功させない。encoder が別の文字に寄せる ¥ / ‾ / − は `warnings` の `substituted`、UTF-8 に書いた外字は `private_use` として返す。変換元と変換先が同じ文字コードで記号の置換もしないときは、文字を往復させずに改行と BOM だけをバイト単位で変える (ADR-0024)。cancel は読込・判定・変換の 1 MiB ごとと置換の直前で確認する。入力、設定、結果は frontend state だけに保持し、items、設定、検索、export / import の対象外とする。
+判定・復号は `src-tauri/src/modules/text_encoding.rs` の共通処理を使い、`csvview` も同じものを使う (モジュール同士は直接依存しない)。復号・符号化は encoding_rs の `_without_replacement` 系だけを使い、置換文字や数値文字参照で通知せずに成功させない。encoder が別の文字に寄せる ¥ / ‾ / − は `warnings` の `substituted`、UTF-8 に書いた外字は `private_use` として返す。変換元と変換先が同じ文字コードで記号の置換もしないときは、文字を往復させずに改行と BOM だけをバイト単位で変える (ADR-0024)。cancel は読込・判定・変換の 1 MiB ごとと置換の直前で確認する。入力、設定、結果は frontend state だけに保持し、items、設定、検索、export / import の対象外とする。
 
 ### 12.14 M-CSV ビューア
 
@@ -877,7 +877,7 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 | 上限 | 基準ごとの上位10,000件 (和集合で最大20,000ノード)、フォルダ1,000,000件 (超えたら `limit_reached`)、読めないフォルダのパス100件・ノード1,000件 |
 | `index_text` の対象 | なし |
 
-走査は Rust の単一スレッドで行い、シンボリックリンク・ジャンクション・マウントポイントと、ルートと `st_dev` が違うフォルダには入らない (ADR-0025)。ネットワーク上の場所の文字列判定は M-Link と共通の `src-tauri/src/modules/network_path.rs` を使い、ファイルシステムに触る前に拒否する。ルートのパスに含まれるリンクは `read_link` で 1 つずつ解決し、行き先を確かめてから進む (`modules/dirsize/root.rs`)。`logical` はファイル内容のバイト数、`allocated` はディスク上で確保された領域で、macOS / Linux は `st_blocks × 512`、Windows は圧縮・スパース・クラウド上だけのファイルを `GetCompressedFileSizeW`、ほかを `len` のクラスタ切り上げで求める。フォルダ自身の領域は数えず、macOS / Linux のハードリンクは 2 回目以降を `skipped.hard_links` に数える。読めないフォルダは `unreadable` にして走査を続け、ルートが読めない時だけエラーにする。`volume` は Windows でドライブ直下を走査した時だけ返す。cancel は項目ごとに確認し、取消し時は結果を返さない。結果は frontend state だけに保持し、items、設定、検索、export / import の対象外とする。
+走査は Rust の単一スレッドで行い、シンボリックリンク・ジャンクション・マウントポイントと、ルートと `st_dev` が違うフォルダには入らない (ADR-0025)。ネットワーク上の場所の文字列判定は M-Link と共通の `src-tauri/src/modules/network_path.rs` を使い、ファイルシステムに触る前に拒否する。ルートのパスに含まれるリンクは `read_link` で 1 つずつ解決し、行き先を確認してから進む (`modules/dirsize/root.rs`)。`logical` はファイル内容のバイト数、`allocated` はディスク上で確保された領域で、macOS / Linux は `st_blocks × 512`、Windows は圧縮・スパース・クラウド上だけのファイルを `GetCompressedFileSizeW`、ほかを `len` のクラスタ切り上げで求める。フォルダ自身の領域は数えず、macOS / Linux のハードリンクは 2 回目以降を `skipped.hard_links` に数える。読めないフォルダは `unreadable` にして走査を続け、ルートが読めない時だけエラーにする。`volume` は Windows でドライブ直下を走査した時だけ返す。cancel は項目ごとに確認し、取消し時は結果を返さない。結果は frontend state だけに保持し、items、設定、検索、export / import の対象外とする。
 
 ---
 
@@ -913,7 +913,7 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 
 ## 15. 改訂履歴
 
-| 日付 | 版 | 内容 |
+| 日付 | バージョン | 内容 |
 |------|----|------|
 | 2026-04-26 | 0.1 | 初版ドラフト (要件 0.4 / アーキテクチャ 0.2 / データモデル 0.3 を前提) |
 | 2026-04-26 | 0.2 | レビュー反映: `CoreContext` から `spawn_blocking` / `logger` を削除しトレイトオブジェクト互換に / Tauri コマンド登録方式を `registry.rs` での集中 `generate_handler!` 列挙に変更し PoC 必須事項として明記 §5.3 / コマンド命名を `<id>_<action>` (snake_case) に統一し論理名と実装名を一致させた / `ScopedStorage` の保持戦略 (コマンド毎に都度生成、長期保持しない) を明記 §5.1 / `list_items` の `project_id` を必須化 (横断はコア SearchService の責務) §5.1 / ステートレスモジュールでの `list_items` をエラー返却に変更 §9.2 / `validate_payload` のログ規定を「reason に詳細を含めて呼び出し側でログ集約」に修正 §3.2 / `searchAdapter` を optional 化し古い payload のフォールバックを最低基準 (title のみ) に弱めた §4.1 / §4.2 / `enabledByDefault` を Phase 1 では将来用メタとして扱う旨を明記 §4.1 / フロント `core:*` 禁止文言を「モジュール配下 UI からの直接呼び出し」に限定 §6.2 / 「コアコードは編集しない」を「コアロジックは編集しない」に修正 §11 / Q-15 をキャンセル機構特化に整理し Q-22 / Q-23 を新規起票 (Q-21 はオープン論点に残さず §4.2 で fallback 規約を確定したため取り下げ) / data-model.md §13.7 の参照を最新ナンバリングで確認済み |
@@ -940,7 +940,7 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 | 2026-11-10 | 1.13 | §12.11 に `jsonfmt` を追加し、`JSON.parse` の往復を使わない理由、値を書き換えない規則、上限を記載 |
 | 2026-11-10 | 1.14 | §5.1 に `ScopedStorage::move_item` と `core_move_item` を追加 |
 | 2026-11-15 | 1.15 | ADR-0026 / ADR-0027 を反映。末尾の vector の契約をキャンバス (payload v2、`upgrade_payload(1)`、`vector_editor_url` の廃止、書き出す SVG の検証、変換できない作品の `vector_export_original_svg`、取り込める画像の大きさ) に書き換え |
-| 2026-11-18 | 1.16 | ADR-0028 を反映。末尾の vector の契約を payload v3 (`current_payload_version() = 3`、`upgrade_payload(2)` の v2 → v3、検証の版、`pre-payload-vector-v3`) にする |
+| 2026-11-18 | 1.16 | ADR-0028 を反映。末尾の vector の契約を payload v3 (`current_payload_version() = 3`、`upgrade_payload(2)` の v2 → v3、検証のバージョン、`pre-payload-vector-v3`) にする |
 
 ## キャンバスと検索投影の追加契約（ADR-0026、ADR-0028、ADR-0021 を置き換え）
 
@@ -948,17 +948,17 @@ byte配列は`expandByteArrays = false`では長さだけを表示する。true�
 |---|---|
 | id / 表示名 / カテゴリ | `vector` / キャンバス / `design` (ID は ADR-0021 のまま変えない) |
 | 状態 | stateful、既定有効、プロジェクト所属 |
-| payload | v3 `{ pages, nodes, assets, text }` (`data-model.md` §10.9、`canvas-editor-design.md` §3)。v2 に回転、線の端・角・破線、パス、ブーリアンを足したもの (ADR-0028)。`current_payload_version() = 3`。画面の `PAYLOAD_VERSION` (`src/modules/vector/editor/model/payload.ts`) と同じ値にする (テストで確かめる) |
-| アップグレード | 1 段ずつ変換し、各段は自分の結果をその版の検証で確かめる。`upgrade_payload(1, { svg, text })` は v1 の SVG を編集できない埋め込み SVG 1 個の v2 文書にする。アセットの `text` は v1 の値ではなく SVG から求め直す。SVG が今の SVG ポリシーを通らないなど、結果が v2 の検証を通らなければ `UpgradeFailed` (行は v1 のまま残る、`data-model.md` §7.6)。そうした行は保存で上書きされず (ADR-0027)、`vector_export_original_svg` で元の SVG を取り出せる。`upgrade_payload(2, …)` は入力を v2 の検証で確かめ、箱を持つノードに `rotation: 0`、線に `cap: "butt"`・`join: "miter"`・`dash: []` を足すだけ (結果は v3 の検証で確かめる)。v2 の検証を通らない行は `UpgradeFailed` で v2 のまま残る (取り出す専用の口はなく、JSON エクスポートでは v2 のまま書き出す)。最初の変換の前のバックアップは `pre-payload-vector-v3` |
-| 検証 | `validate_payload` は v3 の構造・上限・参照・アセットの中身 (画像の形式、埋め込み SVG の SVG ポリシー) を確かめ、`text` を文書から求め直して一致しなければ拒否する。`index_text` は `text` |
+| payload | v3 `{ pages, nodes, assets, text }` (`data-model.md` §10.9、`canvas-editor-design.md` §3)。v2 に回転、線の端・角・破線、パス、ブーリアンを追加したもの (ADR-0028)。`current_payload_version() = 3`。画面の `PAYLOAD_VERSION` (`src/modules/vector/editor/model/payload.ts`) と同じ値にする (テストで確認する) |
+| アップグレード | 1 段ずつ変換し、各段は自分の結果をそのバージョンの検証で確認する。`upgrade_payload(1, { svg, text })` は v1 の SVG を編集できない埋め込み SVG 1 個の v2 文書にする。アセットの `text` は v1 の値ではなく SVG から求め直す。SVG が今の SVG ポリシーを通らないなど、結果が v2 の検証を通らなければ `UpgradeFailed` (行は v1 のまま残る、`data-model.md` §7.6)。そうした行は保存で上書きされず (ADR-0027)、`vector_export_original_svg` で元の SVG を取り出せる。`upgrade_payload(2, …)` は入力を v2 の検証で確認し、ボックスを持つノードに `rotation: 0`、線に `cap: "butt"`・`join: "miter"`・`dash: []` を追加するだけ (結果は v3 の検証で確認する)。v2 の検証を通らない行は `UpgradeFailed` で v2 のまま残る (取り出す専用のAPIはなく、JSON エクスポートでは v2 のまま書き出す)。最初の変換の前のバックアップは `pre-payload-vector-v3` |
+| 検証 | `validate_payload` は v3 の構造・上限・参照・アセットの内容 (画像の形式、埋め込み SVG の SVG ポリシー) を確認し、`text` を文書から求め直して一致しなければ拒否する。`index_text` は `text` |
 | ルート | `/projects/:projectId/m/vector`、`/new`、`/edit/:itemId` |
 | 保存 | 共通CRUD、タイトル・タグ、明示保存・Cmd/Ctrl+S |
 | 固有IPC | `vector_read_file`、`vector_read_image`、`vector_write_file`、`vector_export_original_svg` (`vector_editor_url` は廃止) |
-| 取込 | PNG / JPEG / WebP (`vector_read_image` が形式と内容を照合した data URL) と SVG ファイル (`vector_read_file`、SVG ポリシーを通った SVG と検索用テキスト)。SVG ファイルは 20MiB 以下。画像はファイルが 20MiB 以下で、かつ base64 の data URL (`data:image/...;base64,` を含む) が 20MiB 以下なので、画像ファイルとしては約 15MiB まで (文書の全アセットの合計も data URL で数えて 20MiB 以下)。draw.io が書き出した SVG は取込時だけ変換する (HTML ラベル `<switch><foreignObject>` → 代替 `<text>`、`light-dark()` / `var()` → 明るい側の色 / 既定値、`<style>`・ルートの背景指定・外部リンク付きの注意書きを削除)。`vector_read_file` は行った変換を `notices` で返し、画面に表示する (黙って除去しない) |
-| 書き出し | `vector_write_file(path, format, data)`。拡張子と形式の一致を確かめ、一時ファイルから原子的に置換する。SVG はエディタが作った出力なので SVG ポリシーでは検証せず (埋め込み SVG を `data:image/svg+xml` で持ち、ルートに `lang`・`xml:lang`・`style` を持つため)、空でないこと、28 MiB 以下、XML として整形式で XML 1.0 の Char にない文字が無いこと、ルートの要素が SVG の名前空間の `svg` 1 つで XML 宣言が先頭だけにあることを確かめる。PNG は `data:image/png;base64,` を復号して形式と寸法を確かめ、20 MiB 以下 |
+| 取込 | PNG / JPEG / WebP (`vector_read_image` が形式と内容を照合した data URL) と SVG ファイル (`vector_read_file`、SVG ポリシーを通った SVG と検索用テキスト)。SVG ファイルは 20MiB 以下。画像はファイルが 20MiB 以下で、かつ base64 の data URL (`data:image/...;base64,` を含む) が 20MiB 以下なので、画像ファイルとしては約 15MiB まで (文書の全アセットの合計も data URL で数えて 20MiB 以下)。draw.io が書き出した SVG は取込時だけ変換する (HTML ラベル `<switch><foreignObject>` → 代替 `<text>`、`light-dark()` / `var()` → 明るい側の色 / 既定値、`<style>`・ルートの背景指定・外部リンク付きの注意書きを削除)。`vector_read_file` は行った変換を `notices` で返し、画面に表示する (通知せずに除去しない) |
+| 書き出し | `vector_write_file(path, format, data)`。拡張子と形式の一致を確認し、一時ファイルから原子的に置換する。SVG はエディタが作った出力なので SVG ポリシーでは検証せず (埋め込み SVG を `data:image/svg+xml` で持ち、ルートに `lang`・`xml:lang`・`style` を持つため)、空でないこと、28 MiB 以下、XML として整形式で XML 1.0 の Char にない文字が無いこと、ルートの要素が SVG の名前空間の `svg` 1 つで XML 宣言が先頭だけにあることを確認する。PNG は `data:image/png;base64,` を復号して形式と寸法を確認し、20 MiB 以下 |
 | 検索 | `search_preview_field() = Some("text")`、先頭120文字、編集先`/edit/:id` |
 | 変換できない作品 | `vector_export_original_svg(item_id, path)`。保存されている行が v1 のときだけ、その `svg` を拡張子 `.svg` の path へ原子的に書く。読み取りだけで行は変えず、Eager-on-Read を発火しない (ADR-0027) |
 
 `ModuleBackend::search_preview_field()`は`Option<&'static str>`を返し、デフォルトNoneは従来の検索表示データを維持する。指定フィールドはモジュール契約で定義したトップレベルの検索用文字列だけに使う。コアはこの定義からSQL投影を作り、モジュールIDをハードコードしない。`core_search_previews`のSearchPreviewは保存payloadではない。本文の大きいモジュールの一覧は`core_list_item_summaries`、編集は`core_get_item`を使う。
 
-SVG ポリシー (`src/modules/vector/policy/policy.json`) は TypeScript (`svg-policy.js`、DOM) と Rust (`validation.rs`、XML) が共有し、XML の読み方で結果が分かれる文字 (XML 1.0 の Char にない文字を、そのまま書いたものと文字参照の両方、U+0085 をそのまま書いたもの) はどちらも先に拒否する (`checkCharacters` / `check_characters`。Rust が受け付けたものは画面も受け付ける、ADR-0027 §2.1)。同じ抽出結果になることを `validation-fixtures.json` で確かめる。拒否理由を表示し、黙って除去しない。エディタはファイルの読み書きを登録口 (`setImportFileReader` / `setExportWriter`) に渡された関数だけで行い、Tauri の IPC を直接呼ばない。
+SVG ポリシー (`src/modules/vector/policy/policy.json`) は TypeScript (`svg-policy.js`、DOM) と Rust (`validation.rs`、XML) が共有し、XML の読み方で結果が分かれる文字 (XML 1.0 の Char にない文字を、そのまま書いたものと文字参照の両方、U+0085 をそのまま書いたもの) はどちらも先に拒否する (`checkCharacters` / `check_characters`。Rust が受け付けたものは画面も受け付ける、ADR-0027 §2.1)。同じ抽出結果になることを `validation-fixtures.json` で確認する。拒否理由を表示し、通知せずに除去しない。エディタはファイルの読み書きを登録用の関数 (`setImportFileReader` / `setExportWriter`) に渡された関数だけで行い、Tauri の IPC を直接呼ばない。

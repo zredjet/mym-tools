@@ -1,12 +1,12 @@
 /**
  * ペン (§4.13.4) の純関数。描きかけの状態 (`PenDrawing`、`path/editSession.ts`) と文書から、今どこを描いているかを
- * 求め、点を足す・閉じる・最後の点を消す文書を作る。
+ * 求め、点を追加する・閉じる・最後の点を消す文書を作る。
  *
- * 描く向きと保存の順: 輪郭の最後の点の後へ足すとき (`end: "end"`) は描く向きと保存の順が同じ。先頭の点の前へ
- * 足すとき (`end: "start"`) は逆で、描く向きの `out` (ドラッグの向き) は保存の `in` になる。
+ * 描く向きと保存の順: 輪郭の最後の点の後へ追加するとき (`end: "end"`) は描く向きと保存の順が同じ。先頭の点の前へ
+ * 追加するとき (`end: "start"`) は逆で、描く向きの `out` (ドラッグの向き) は保存の `in` になる。
  *
  * 新しいパスは 2 点目を置いたときに作る (点が 1 個のパスは文書に入れない。最初の点は `origin` に持つ)。
- * 点の編集の中で新しい輪郭を描くときも、2 点目で輪郭を足す。
+ * 点の編集の中で新しい輪郭を描くときも、2 点目で輪郭を追加する。
  */
 import { applyToPoint, applyToVector, invert } from "../../geometry/matrix";
 import { parentMatrix } from "../../model/geometry";
@@ -35,7 +35,7 @@ import {
 export type PenTarget =
   /** 最初の点だけ (まだ文書にない) */
   | { kind: "pending"; origin: PenPoint }
-  /** 文書の開いた輪郭の端に足していく */
+  /** 文書の開いた輪郭の端に追加していく */
   | { kind: "drawing"; node: PathNode; subpath: number; end: "start" | "end" };
 
 /**
@@ -151,7 +151,7 @@ function localPoint(
 
 /**
  * 最初の点だけの状態から 2 点目を置く。新しいパス (`created: "path"`) なら `id` のパスを親に入れ、
- * 点の編集の中の新しい輪郭 (`created: "subpath"`) なら編集中のパスに輪郭を足す。入れられなければ null。
+ * 点の編集の中の新しい輪郭 (`created: "subpath"`) なら編集中のパスに輪郭を追加する。入れられなければ null。
  */
 export function penSecondPoint(
   doc: CanvasDocument,
@@ -182,7 +182,7 @@ export function penSecondPoint(
   return next;
 }
 
-/** 描いている輪郭の端に点を足す。入れられなければ null。 */
+/** 描いている輪郭の端に点を追加する。入れられなければ null。 */
 export function penAddPoint(
   doc: CanvasDocument,
   target: Extract<PenTarget, { kind: "drawing" }>,
@@ -232,9 +232,9 @@ export interface PenRemoval {
 
 /**
  * 描いている間の Backspace (§4.13.4) のうち、Undo で取り消せないとき (この描画の点を確定した後にほかの操作が
- * あったとき) の消し方: 最後に足した点を消す。
+ * あったとき) の消し方: 最後に追加した点を消す。
  * - この描画で作ったパス・輪郭が 2 点なら、パス (輪郭) を消し、残る点を最初の点だけの状態に戻す
- * - 続けている輪郭は、描き始めたときより後に足した点だけを消す。なければ描くのを終える (文書は変えない)
+ * - 続けている輪郭は、描き始めたときより後に追加した点だけを消す。なければ描くのを終える (文書は変えない)
  * - 最初の点だけなら描くのを終える
  */
 export function penRemoveLast(doc: CanvasDocument, pen: PenDrawing, target: PenTarget): PenRemoval {

@@ -5,7 +5,7 @@ import { MAX_DIAGRAM_BYTES, largeDiagramXml, normalizeDrawioFile } from "./brows
 
 /**
  * draw.io の標準 action を embed protocol の invokeAction で実行し、
- * 保存 XML で undo / redo の履歴が正確に再生されることを確かめる。
+ * 保存 XML で undo / redo の履歴が正確に再生されることを確認する。
  * 31.5 系で全 model 変更に入った実行時の修復処理が主な対象。
  */
 export async function verifyUndoRedo({ load, invoke, saveXml, textContent, smokeXml }) {
@@ -139,7 +139,7 @@ async function verifyDanglingEdges({ invoke, snapshot, textContent }) {
 }
 
 /**
- * ページの並べ替えを、キー操作 (選択が無い時の pageMoveKey) とページタブのドラッグで確かめる。
+ * ページの並べ替えを、キー操作 (選択が無い時の pageMoveKey) とページタブのドラッグで確認する。
  * どちらも MovePage を 1 つの undo 可能な編集として実行し、保存 XML のページ順に反映される。
  */
 export async function verifyPageMove({

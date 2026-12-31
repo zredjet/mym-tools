@@ -3,8 +3,8 @@
  *
  * 返すもの:
  * - `pathBounds(subpaths, matrix?)`: 曲線そのものの範囲 (ハンドルの先は含めない)。行列を渡すと、点とハンドルを
- *   写した形の範囲 (回転した円が大きくならない、§4.11.1)。点が 1 個の輪郭は、その点を含める (箱を合わせる
- *   `fitPathNodes` が描きかけのパスにも箱を持たせるため)。点がなければ null
+ *   変換した形の範囲 (回転した円が大きくならない、§4.11.1)。点が 1 個の輪郭は、その点を含める (ボックスを合わせる
+ *   `fitPathNodes` が描きかけのパスにもボックスを持たせるため)。点がなければ null
  * - `signedArea(sub)` / `isClockwise(sub)`: 閉じた形の符号つきの面積。開いた輪郭は最後の点から先頭へ閉じた形。
  *   y が下向きの座標で時計回りなら正 (`isClockwise` が true)。3 次ベジェの面積は厳密な式
  * - `windingNumber(subpaths, p)` / `windingNumberOfSegments(segments, p)`: 点を通る右向きの半直線と輪郭の
@@ -12,7 +12,7 @@
  *   (`windingNumberOfSegments` は閉じた線分の並びを受け、閉じない)
  * - `containsPoint(subpaths, p, fillRule)`: `nonzero` は巻き数が 0 でない、`evenodd` は奇数
  * - `windingsBeside(segments, index, t)`: 輪郭の上の点のすぐ左右の巻き数 (ブーリアン演算で、分けた曲線の
- *   部分を残すかを決めるのに使う)。自分を除いて数え、曲線が横向きの所では縦の光線に切り替える。ほかの曲線
+ *   部分を残すかを決めるのに使う)。自分を除いて数え、曲線が横向きの箇所では縦の光線に切り替える。ほかの曲線
  *   (同じ曲線の離れた部分も) が点の許容値以内を通れば `ambiguous` (光線に沿う辺や光線に接する極値も、点からの
  *   距離で見つける)
  * - `nearestOnPath(subpaths, p)` / `distanceToPath(subpaths, p)`: 描かれる輪郭 (閉じた輪郭は閉じる辺を含み、
@@ -225,7 +225,7 @@ function passesThrough(
       if (nearestPoint(other, p).distance <= tol) return true;
       continue;
     }
-    // 自分: t のまわり (点から許容値の 10 倍より近い所) を除いた部分
+    // 自分: t のまわり (点から許容値の 10 倍より近い位置) を除いた部分
     const d = derivativeAt(other, t);
     const speed = Math.hypot(d.x, d.y);
     const gap = Math.max(1e-6, speed > 0 ? (10 * tol) / speed : 1e-6);

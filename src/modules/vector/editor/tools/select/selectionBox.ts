@@ -1,8 +1,8 @@
 /**
  * 選択枠の形 (§4.11.3)。選択ツールの当たりと `SelectionOverlay` の描画が同じものを使う。
  *
- * - 1 個だけ選んだ、ページ上の角度が 0 でない箱を持つノード (回転したノードと、回転した frame の中のノード):
- *   回転した箱に沿った枠 (`oriented`)。ハンドルも箱の向き。リサイズは自分の向きで行う (§4.11.4)
+ * - 1 個だけ選んだ、ページ上の角度が 0 でないボックスを持つノード (回転したノードと、回転した frame の中のノード):
+ *   回転したボックスに沿った枠 (`oriented`)。ハンドルもボックスの向き。リサイズは自分の向きで行う (§4.11.4)
  * - それ以外 (複数選択・group・ブーリアン・線・回転していないノード): 軸に平行な外接矩形 (`rect`)。第 1 段階と同じ
  */
 import { applyToPoint } from "../../geometry/matrix";
@@ -83,7 +83,7 @@ export function selectionBoxContains(selection: SelectionBox, point: Point): boo
 }
 
 /**
- * 線の端点のページ座標 ([始点, 終点])。回転した frame の中では frame の行列で写す
+ * 線の端点のページ座標 ([始点, 終点])。回転した frame の中では frame の行列で変換する
  * (平行移動だけなら足し算。第 1 段階と同じ値)。線でなければ null。
  */
 export function lineEndsOnPage(doc: CanvasDocument, id: NodeId): [Point, Point] | null {

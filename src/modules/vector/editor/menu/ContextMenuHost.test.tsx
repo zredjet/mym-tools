@@ -1,5 +1,5 @@
 /**
- * 右クリックのメニュー (§5.8) を、本物の `CanvasView` とレイヤーパネルを通して確かめる。
+ * 右クリックのメニュー (§5.8) を、本物の `CanvasView` とレイヤーパネルを通して確認する。
  */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,7 +81,7 @@ describe("キャンバスの右クリック", () => {
     expect(menuItem("削除")).not.toHaveAttribute("aria-disabled");
   });
 
-  it("選んだ複数の上では選択を変えない。何もない所では選択を外し、貼り付けとすべて選択を出す", () => {
+  it("選んだ複数の上では選択を変えない。何もない場所では選択を外し、貼り付けとすべて選択を出す", () => {
     const { canvas } = setupCanvas();
     act(() => state().setSelection(["a", "b"]));
     fireEvent.contextMenu(canvas, at(40, 10));
@@ -312,7 +312,7 @@ describe("レイヤーパネルの行の右クリック", () => {
     expect(state().doc.nodes[state().selection[0]!]?.type).toBe("boolean");
   });
 
-  it("行のない所では選択を外して何もない所のメニュー。名前の欄では OS のメニューを残す", () => {
+  it("行のない場所では選択を外して何もない場所のメニュー。名前の欄では OS のメニューを残す", () => {
     setupLayers();
     act(() => state().setSelection(["a"]));
     fireEvent.contextMenu(screen.getByRole("tree"), at(10, 300));

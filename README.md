@@ -7,7 +7,7 @@
 
 - **対象 OS**: macOS / Windows (Linux は対象外)
 - **配布形式**: portable 差し替え方式 (自動更新なし)
-- **図とデザイン**: Mermaid 12.3.0 / draw.io 32.7.4 を全資産同梱で完全オフライン実行。キャンバスは依存を足さない自作のエディタ (ADR-0026)
+- **図とデザイン**: Mermaid 12.3.0 / draw.io 32.7.4 を全資産同梱で完全オフライン実行。キャンバスは依存を追加しない自作のエディタ (ADR-0026)
 - **PNG最適化**: 自作の shotq を内蔵し、`shotq --quality=70-85 --speed 11` と同じ結果をファイル単位・フォルダ単位で得る (ADR-0023)
 - **データ保存**: ローカル SQLite (アプリ実行ファイルとは別ディレクトリ)
 - **ライセンス**: MIT
@@ -37,7 +37,7 @@
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/vector.png" alt="キャンバス"><br><b>キャンバス</b>: フレーム・図形・テキスト・画像で UI モックやバナーを、ペン・ブーリアン演算・回転でアイコンやロゴを作り、SVG / PNG で書き出します</td>
-    <td width="50%"><img src="docs/images/screenshots/regex.png" alt="正規表現の評価"><br><b>正規表現</b>: マッチ・名前付きグループ・置換の結果をその場で確かめます</td>
+    <td width="50%"><img src="docs/images/screenshots/regex.png" alt="正規表現の評価"><br><b>正規表現</b>: マッチ・名前付きグループ・置換の結果をその場で確認します</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/text-diff.png" alt="テキスト差分"><br><b>テキスト差分</b>: 2 つのテキストを行単位などで比べます。空白や大文字・小文字の違いも無視できます</td>

@@ -22,7 +22,7 @@ describe("subpathToSegments", () => {
     expect(open).toHaveLength(3);
     const implicit = subpathToSegments({ ...square, closed: false }, { implicitClose: true });
     expect(implicit).toHaveLength(4);
-    // 終点が始点と同じ開いた輪郭には閉じる辺を足さない
+    // 終点が始点と同じ開いた輪郭には閉じる辺を追加しない
     const loop = { closed: false, points: [...square.points, corner(0, 0)] };
     expect(subpathToSegments(loop, { implicitClose: true })).toHaveLength(4);
   });

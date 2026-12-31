@@ -3,7 +3,7 @@
  *
  * ノードは画面と同じ `buildNodeSvg` で `SvgEl` にし、ルートの `<svg>` も `SvgEl` で組んで
  * `svgElToString` で文字列にする (描画の規則と XML のエスケープを書き出し側に書き直さない)。
- * `viewBox` は範囲のページ座標なので、各ノードは親の座標系 (ページ座標) へ写す。回転した frame の中のノードは、
+ * `viewBox` は範囲のページ座標なので、各ノードは親の座標系 (ページ座標) へ変換する。回転した frame の中のノードは、
  * 祖先の frame の回転も掛ける (`matrix(…)`、§4.11.2。数値は §4.3 の `formatPathNumber`)。回転していなければ、
  * これまでどおり平行移動だけ (`translate(…)`) にする (v2 の文書の出力を変えない)。
  * 背景は透明 (frame の塗りは frame のノードとして描かれる)。
@@ -23,7 +23,7 @@ import type { ExportTarget } from "./types";
 /**
  * 書き出す SVG の上限 (UTF-8 のバイト数)。28 MiB。
  * 埋め込み SVG と画像は base64 の data URL で入り 4/3 倍になるので、v1 の上限いっぱい (20 MiB) の
- * 作品を v2 に包んだものも書き出せるよう、20 MiB × 4/3 に余裕を足した値にする。
+ * 作品を v2 に格納したものも書き出せるよう、20 MiB × 4/3 に余裕を足した値にする。
  * Rust の `vector_write_file` の上限 (`MAX_EXPORT_SVG_BYTES`、`commands.rs`) も同じ値。
  */
 export const MAX_EXPORT_SVG_BYTES = 28 * 1024 * 1024;
@@ -136,7 +136,7 @@ export function utf8ByteLength(value: string): number | null {
 /**
  * 書き出す SVG が UTF-8 にでき、上限以下か。だめなら理由。
  * `maxBytes` が null なら大きさを見ない (PNG の中間の SVG。同じアセットを使うノードごとに data URL が入って
- * 大きくなるが、ファイルには書かず、上限は PNG のほうで確かめる)。
+ * 大きくなるが、ファイルには書かず、上限は PNG のほうで確認する)。
  */
 export function checkExportSvg(
   svg: string,

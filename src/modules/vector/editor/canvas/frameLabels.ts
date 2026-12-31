@@ -1,7 +1,7 @@
 /**
  * ページ直下の frame の名前のラベル (純関数)。frame の左上の外側に、倍率に関係なく同じ大きさで出す。
  * 「選択と変形」のセッションは `frameLabelRect` でラベルの矩形を得て、クリックで frame を選ぶ (§4.5)。
- * 回転した frame のラベルは回さず、回転した箱の外接矩形の左上に置く (§4.11.2)。
+ * 回転した frame のラベルは回さず、回転したボックスの外接矩形の左上に置く (§4.11.2)。
  */
 import { DEFAULT_NODE_NAMES } from "../model/create";
 import { getPageBounds, type Rect } from "../model/geometry";
@@ -21,7 +21,7 @@ export const FRAME_LABEL_FONT: FontSpec = {
 export const FRAME_LABEL_HEIGHT = 16;
 /** ラベルの下端と frame の上端の間 (画面 px) */
 export const FRAME_LABEL_GAP = 2;
-/** frame が小さく写っていても確保するラベルの幅 (画面 px) */
+/** frame が小さく表示されていても確保するラベルの幅 (画面 px) */
 const MIN_LABEL_WIDTH = 16;
 const ELLIPSIS = "…";
 
@@ -77,7 +77,7 @@ export function frameLabel(
   const frame = getNode(doc, frameId);
   if (!frame || frame.type !== "frame" || !frame.visible) return null;
   if (getParent(doc, frameId)?.kind !== "page") return null;
-  // 回転していなければ frame の箱、回転していれば外接矩形 (ページ直下なので親の座標系はページ座標)
+  // 回転していなければ frame のボックス、回転していれば外接矩形 (ページ直下なので親の座標系はページ座標)
   const box =
     frame.rotation === 0
       ? { x: frame.x, y: frame.y, width: frame.width }

@@ -3,14 +3,14 @@
  *
  * E・F・G が使うもの:
  * - `translateInDraft` / `translateNodes`: 親の座標系での平行移動 (丸めない)
- * - `transformInDraft(draft, id, m)`: 回転と平行移動の行列 `m` (新しい座標系 ← 元の座標系) でノードを写す。
- *   箱を持つノードは中心を写して `rotation` に `m` の角度を足し、線は端点、group とブーリアンは子に同じことをする。
+ * - `transformInDraft(draft, id, m)`: 回転と平行移動の行列 `m` (新しい座標系 ← 元の座標系) でノードを変換する。
+ *   ボックスを持つノードは中心を変換して `rotation` に `m` の角度を足し、線は端点、group とブーリアンは子に同じことをする。
  *   frame の子とパスの点は変えない (§4.11.2 の親の付け替え、§4.11.3 の回転)
  * - `resizeNodes(doc, ids, from, to, options)`: 外接矩形 (ページ座標) の比例のリサイズ (§4.6、§4.11.4)。
  *   回転したノード (祖先の frame の回転を含む) は中心を比例させ、大きさを自分の向きに沿った倍率で変える。
- *   パスは点とハンドルの先をページ座標で写してから箱を合わせる (厳密)
+ *   パスは点とハンドルの先をページ座標で変換してからボックスを合わせる (厳密)
  * - `resizeNodeInOwnFrame(doc, id, rect)`: 1 個のノードを自分の向きでリサイズする (§4.11.4)。`rect` は今の
- *   ノードの座標系 (回転の前の箱の左上が原点) での新しい箱。動かさない辺・角 (Alt なら中心) を `rect` の側で
+ *   ノードの座標系 (回転の前のボックスの左上が原点) での新しいボックス。動かさない辺・角 (Alt なら中心) を `rect` の側で
  *   決めて渡すと、その辺は親の座標系で動かない。`width` `height` は呼び出し側が丸めて渡す。`x` `y` は丸めない
  * - `ownScaleFactors(sx, sy, phi)`: ページの倍率 (sx, sy) を、ページ上の角度 φ のノードの向きの倍率にする
  * - `cleanRotation(r)`: 回転を (-180, 180] にそろえ、小数の誤差 (2 桁より下の 1e-6 以内のずれ) を落とす
@@ -89,10 +89,10 @@ export function cleanRotation(r: number): number {
 }
 
 /**
- * 下書きの中でノードを、回転と平行移動の行列 `m` (新しい座標系 ← 元の座標系) で写す (§4.11.2、§4.11.3)。
+ * 下書きの中でノードを、回転と平行移動の行列 `m` (新しい座標系 ← 元の座標系) で変換する (§4.11.2、§4.11.3)。
  * - 平行移動だけなら `translateInDraft` と同じ (第 1 段階と同じ値)
- * - 箱を持つノード (frame・パスを含む) は中心を写し、`rotation` に `m` の角度を足す。frame の子とパスの点は変えない
- * - 線は端点を写す。group とブーリアンは子に同じことをする
+ * - ボックスを持つノード (frame・パスを含む) は中心を変換し、`rotation` に `m` の角度を足す。frame の子とパスの点は変えない
+ * - 線は端点を変換する。group とブーリアンは子に同じことをする
  * 位置は丸めない。`m` に反転や拡大を含めてはいけない (反転は `model/rotate.ts` の `flipNodes`)。
  */
 export function transformInDraft(draft: DocDraft, id: NodeId, m: Matrix): void {
@@ -169,7 +169,7 @@ function normalizeRect(r: Rect): Rect {
 const noNegativeZero = (v: number) => (v === 0 ? 0 : v);
 
 /**
- * ページ座標の外接矩形 `from` を `to` へ写すように、ノードを拡大縮小する (§4.6、§4.11.4)。
+ * ページ座標の外接矩形 `from` を `to` へ変換するように、ノードを拡大縮小する (§4.6、§4.11.4)。
  *
  * - 複数のノードと group は、子孫の位置と大きさを `from` に対する割合のまま比例させる
  * - frame は自分の矩形だけを変え、子は動かさない (group や複数選択の中の frame も同じ)
@@ -179,13 +179,13 @@ const noNegativeZero = (v: number) => (v === 0 ? 0 : v);
  * - 角丸・線の太さ・影は変えない
  * - `from` の幅 (高さ) が 0 の向きは拡大縮小せず、`to` との差だけ動かす
  * - 反転 (負の幅) は扱わない。`from` と `to` は正規化 (負の幅なら左右を入れ替える) してから使う
- * - 中身が変わらなければ引数の文書をそのまま返す
+ * - 内容が変わらなければ引数の文書をそのまま返す
  *
  * 回転 (§4.11.4): ページ上の角度 φ が 0 でないノード (祖先の frame の回転を含む) は、中心を比例させ、
  * 大きさを自分の向きに沿った倍率 (`ownScaleFactors`) で変える。角度は変えない。`round` は `width` `height` だけを
  * 丸める (`x` `y` は中心から決める)。テキストの大きさの決め方は、自分の向きでの倍率で判定する。
- * パスは点とハンドルの先をページ座標で P′ = A + S·(P − A) に写してから、角度を変えずに自分の座標系へ戻し、
- * 箱を合わせる (`fitPathNode`。厳密)。線は端点をページ座標で写す。
+ * パスは点とハンドルの先をページ座標で P′ = A + S·(P − A) に変換してから、角度を変えずに自分の座標系へ戻し、
+ * ボックスを合わせる (`fitPathNode`。厳密)。線は端点をページ座標で変換する。
  */
 export function resizeNodes(
   doc: CanvasDocument,
@@ -205,7 +205,7 @@ export function resizeNodes(
   const frameBack = options.parent ? invert(parentMatrix(doc, options.parent)) : null;
   const frameAngle = options.parent ? parentPageRotation(doc, options.parent) : 0;
   const draft = new DocDraft(doc);
-  /** `from` / `to` の座標系の点を写す。 */
+  /** `from` / `to` の座標系の点を変換する。 */
   const mapPage = (p: Point): Point => ({
     x: dst.x + (p.x - src.x) * sx,
     y: dst.y + (p.y - src.y) * sy,
@@ -270,7 +270,7 @@ export function resizeNodes(
         break;
       }
       case "path": {
-        // 点とハンドルの先をページ座標で写し、角度を変えずに自分の座標系へ戻す (箱はあとで合わせる)
+        // 点とハンドルの先をページ座標で変換し、角度を変えずに自分の座標系へ戻す (ボックスはあとで合わせる)
         const own = multiply(space, nodeTransform(node));
         const ownBack = invert(own);
         if (!ownBack) return;
@@ -323,7 +323,7 @@ export function resizeNodes(
     }
     const pageSpace = coordinateMatrix(doc, id);
     const space = frameBack ? multiply(frameBack, pageSpace) : pageSpace;
-    // パスは回転していなくても点を写す (箱だけを変えない。§4.11.4)
+    // パスは回転していなくても点を変換する (ボックスだけを変えない。§4.11.4)
     const rotated =
       node.type === "path" || !isTranslation(space) || (isBoxNode(node) && node.rotation !== 0);
     if (rotated) visitRotated(node, space);
@@ -354,7 +354,7 @@ export function ownScaleFactors(sx: number, sy: number, phi: number): Point {
   };
 }
 
-/** 点とハンドルの先を `map` で写した点 (ハンドルは点からの相対に戻す)。 */
+/** 点とハンドルの先を `map` で変換した点 (ハンドルは点からの相対に戻す)。 */
 function mapPathPoint(pt: PathPoint, map: (p: Point) => Point): PathPoint {
   const p = map(pt);
   const handle = (h: Point | null) => {
@@ -366,16 +366,16 @@ function mapPathPoint(pt: PathPoint, map: (p: Point) => Point): PathPoint {
 }
 
 /**
- * 1 個のノードを自分の向きでリサイズする (§4.11.4、§4.11.5)。`rect` は今のノードの座標系 (回転の前の箱の左上が
- * 原点) での新しい箱 (`width` `height` は 0 以上で、呼び出し側が丸める)。新しい箱が `rect` の位置にそのまま
+ * 1 個のノードを自分の向きでリサイズする (§4.11.4、§4.11.5)。`rect` は今のノードの座標系 (回転の前のボックスの左上が
+ * 原点) での新しいボックス (`width` `height` は 0 以上で、呼び出し側が丸める)。新しいボックスが `rect` の位置にそのまま
  * 描かれるよう `x` `y` を決める (丸めない)。動かさない辺 (Alt なら中心) を `rect` の側でそろえれば、その辺は
  * 親の座標系で動かない。
  *
  * - テキストは `resizeNodes` と同じ規則 (自分の向きで縦に引いたら `fixed`、横だけなら `auto-width` を
  *   `auto-height` に。縦に引いていなければ `height` を変えない)
- * - パスは点とハンドルを自分の座標系で p′ = a + S·(p − a) に写す (a は動かさない点) ので、厳密に変わる
+ * - パスは点とハンドルを自分の座標系で p′ = a + S·(p − a) に変換する (a は動かさない点) ので、厳密に変わる
  * - frame の子は変えない
- * - 箱を持たないノード (線・group・ブーリアン) は何もしない
+ * - ボックスを持たないノード (線・group・ブーリアン) は何もしない
  */
 export function resizeNodeInOwnFrame(doc: CanvasDocument, id: NodeId, rect: Rect): CanvasDocument {
   const node = doc.nodes[id];
@@ -416,7 +416,7 @@ export function resizeNodeInOwnFrame(doc: CanvasDocument, id: NodeId, rect: Rect
   return draft.finish();
 }
 
-/** 点とハンドルを原点からの倍率で写す。 */
+/** 点とハンドルを原点からの倍率で変換する。 */
 function scalePathPoint(pt: PathPoint, kx: number, ky: number): PathPoint {
   const scale = (h: Point | null) => (h ? { x: h.x * kx, y: h.y * ky } : null);
   return { ...pt, x: pt.x * kx, y: pt.y * ky, in: scale(pt.in), out: scale(pt.out) };
@@ -430,8 +430,8 @@ type PatchOf<T> = T extends unknown ? Partial<Omit<T, "id" | "type" | "children"
 
 /**
  * ノードの部分更新。種別ごとのフィールドの和 (`id` / `type` / `children` は変えられない)。
- * 複数選択に当てるとき、そのノードにないフィールドは無視する (楕円に `radius` を当てても足さない)。
- * 線に `stroke: null` は当てない (線の stroke は null にできないため)。
+ * 複数選択に適用するとき、そのノードにないフィールドは無視する (楕円に `radius` を適用しても追加しない)。
+ * 線に `stroke: null` は適用しない (線の stroke は null にできないため)。
  */
 export type NodePatch = PatchOf<CanvasNode>;
 
@@ -461,7 +461,7 @@ function patchNode(node: CanvasNode, patch: NodePatch): CanvasNode {
   for (const [key, value] of Object.entries(patch)) {
     if (key === "id" || key === "type" || key === "children" || !hasOwn(node, key)) continue;
     if (value === undefined) continue;
-    // 線の stroke は null にできない (§4.6)。混在選択に「線なし」を当てたときは線を外す
+    // 線の stroke は null にできない (§4.6)。混在選択に「線なし」を適用したときは線を外す
     if (key === "stroke" && value === null && node.type === "line") continue;
     const current = (node as unknown as Record<string, unknown>)[key];
     if (jsonEqual(current, value)) continue;
@@ -476,7 +476,7 @@ export function updateNode(doc: CanvasDocument, id: NodeId, patch: NodePatch): C
   return updateNodes(doc, [id], patch);
 }
 
-/** 複数のノードに同じ変更を当てる (プロパティパネルの複数選択)。 */
+/** 複数のノードに同じ変更を適用する (プロパティパネルの複数選択)。 */
 export function updateNodes(
   doc: CanvasDocument,
   ids: readonly NodeId[],
@@ -490,7 +490,7 @@ export function updateNodes(
   return draft.finish();
 }
 
-/** ノードごとに違う変更を当てる (`patchFor` が null を返したノードは変えない)。 */
+/** ノードごとに違う変更を適用する (`patchFor` が null を返したノードは変えない)。 */
 export function mapNodes(
   doc: CanvasDocument,
   ids: readonly NodeId[],
@@ -539,7 +539,7 @@ export function updatePage(
   });
 }
 
-/** ガイド線を足す。 */
+/** ガイド線を追加する。 */
 export function addGuide(doc: CanvasDocument, pageId: PageId, guide: Guide): CanvasDocument {
   return replacePage(doc, pageId, (page) => ({ ...page, guides: [...page.guides, guide] }));
 }

@@ -13,7 +13,7 @@ describe("検索用テキスト", () => {
     expect(collapseWhiteSpace(" \t\n ")).toBe("");
   });
 
-  it("frame の名前とテキストを順に拾い、group は子へ進み、非表示も拾う", () => {
+  it("frame の名前とテキストを順に取得し、group は子へ進み、非表示も取得する", () => {
     const doc: CanvasDocument = {
       pages: [
         { id: "a", name: "", children: ["f1", "g"], guides: [] },
@@ -22,7 +22,7 @@ describe("検索用テキスト", () => {
       nodes: {
         f1: createFrame({ id: "f1", name: "  画面  1 ", children: ["t1"] }),
         t1: createText({ id: "t1", text: "本文\n2 行目", visible: false }),
-        g: createGroup(["t2", "f2"], { id: "g", name: "拾わない" }),
+        g: createGroup(["t2", "f2"], { id: "g", name: "取得しない" }),
         t2: createText({ id: "t2", text: "   " }),
         f2: createFrame({ id: "f2", name: "" }),
         t3: createText({ id: "t3", text: "次のページ" }),
@@ -32,7 +32,7 @@ describe("検索用テキスト", () => {
     expect(computeSearchText(doc)).toBe("画面 1 本文 2 行目 次のページ");
   });
 
-  it("ブーリアンは拾わずに子へ進む (Rust と同じたどり方。子にテキストがある壊れた文書でも)", () => {
+  it("ブーリアンは取得せずに子へ進む (Rust と同じたどり方。子にテキストがある壊れた文書でも)", () => {
     const doc: CanvasDocument = {
       pages: [{ id: "a", name: "", children: ["b", "t2"], guides: [] }],
       nodes: {

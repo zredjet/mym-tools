@@ -40,14 +40,14 @@ export function registerBeforeCloseTask(task: BeforeCloseTask): () => void {
 
 /**
  * 閉じる要求 1 回ぶんの処理。止めるなら `event.preventDefault()` を呼ぶ。
- * `closeWindow` はテスト用の差し替え口。
+ * `closeWindow` はテスト用の差し替え用 API。
  */
 export async function handleCloseRequested(
   event: { preventDefault: () => void },
   closeWindow: () => Promise<void> = () => getCurrentWindow().close(),
 ): Promise<void> {
   // 確認済みの閉じ直しは 1 回だけガードを飛ばす。閉じ直しの後の `destroy()` が失敗してウィンドウが
-  // 残っても、次の閉じる要求はまた確かめる
+  // 残っても、次の閉じる要求はまた確認する
   const confirmed = closeConfirmed;
   closeConfirmed = false;
   if (!confirmed) {

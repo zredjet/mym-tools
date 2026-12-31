@@ -77,7 +77,7 @@ pub struct ExportData {
     pub projects: Vec<ProjectWithItems>,
 }
 
-/// プロジェクト 1 件 + その配下 items の塊 (`data-model.md` §12.1)。
+/// プロジェクト 1 件 + その配下 items のまとまり (`data-model.md` §12.1)。
 ///
 /// 物理的には items は単一テーブルだが、JSON 上はプロジェクト配下に **ネストして** 出す
 /// (人間が読んで意味が通る並びにする)。インポート時は `project` 投入 → 配下 items 投入
@@ -224,7 +224,7 @@ pub struct ExportSummary {
     pub items_count: usize,
     /// 書き出した JSON ファイルのバイト数
     pub bytes_written: u64,
-    /// 新しい形式に変換できず、元の payload と版のまま書き出した item (ADR-0027)。
+    /// 新しい形式に変換できず、元の payload とバージョンのまま書き出した item (ADR-0027)。
     /// 取り込む側では失敗として数えられる
     #[serde(default)]
     pub not_upgraded: Vec<NotUpgradedItem>,
@@ -236,7 +236,7 @@ pub struct NotUpgradedItem {
     pub id: ItemId,
     pub module_id: String,
     pub title: String,
-    /// 書き出した (= 保存されている) payload の版
+    /// 書き出した (= 保存されている) payload のバージョン
     pub payload_schema_version: u32,
     /// 変換できなかった理由
     pub reason: String,

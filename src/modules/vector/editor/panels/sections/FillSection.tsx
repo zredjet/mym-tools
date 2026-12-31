@@ -41,7 +41,7 @@ function apply(recipe: (doc: CanvasDocument) => CanvasDocument) {
 /**
  * 塗りの節 (§5.3)。対象は frame・矩形・楕円・テキスト。
  * 種類 (なし / 単色 / 線形 / 円形) を切り替え、単色は色と不透明度、グラデーションは停止点と向きを編集する。
- * 複数選択で塗りが違うときは「混在」と出し、種類の切替と単色の各欄はそれぞれのノードに当てる。
+ * 複数選択で塗りが違うときは「混在」と出し、種類の切替と単色の各欄はそれぞれのノードに適用する。
  */
 export function FillSection({ nodes }: { nodes: readonly FillNode[] }) {
   const ids = nodes.map((node) => node.id);
@@ -76,7 +76,7 @@ export function FillSection({ nodes }: { nodes: readonly FillNode[] }) {
   );
 }
 
-/** 単色の色と不透明度。欄ごとに「混在」を出し、入力した欄だけをそれぞれのノードに当てる。 */
+/** 単色の色と不透明度。欄ごとに「混在」を出し、入力した欄だけをそれぞれのノードに適用する。 */
 function SolidFields({ ids, fills }: { ids: NodeId[]; fills: (Paint | null)[] }) {
   const solids = fills.filter((paint) => paint?.type === "solid");
   const patchSolid =

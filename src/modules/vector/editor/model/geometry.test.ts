@@ -60,7 +60,7 @@ describe("幾何", () => {
     const a = { x: 0, y: 0, width: 10, height: 10 };
     expect(rectsIntersect(a, { x: 10, y: 10, width: 5, height: 5 })).toBe(true);
     expect(rectsIntersect(a, { x: 11, y: 0, width: 5, height: 5 })).toBe(false);
-    // 幅 0 の線も拾える
+    // 幅 0 の線も選択できる
     expect(rectsIntersect(a, { x: 5, y: -5, width: 0, height: 20 })).toBe(true);
     expect(rectContains(a, { x: 0, y: 0, width: 10, height: 10 })).toBe(true);
     expect(rectContains(a, { x: 1, y: 1, width: 10, height: 1 })).toBe(false);

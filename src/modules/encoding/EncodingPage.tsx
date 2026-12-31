@@ -204,7 +204,7 @@ export function EncodingPage() {
       : inspection.encoding == null
         ? "文字コードを判定できませんでした。変換元を選んでください。"
         : inspection.malformed_count > 0
-          ? `${textEncodingLabels[inspection.encoding]} として読めないバイトがあります。変換元を確かめてください。`
+          ? `${textEncodingLabels[inspection.encoding]} として読めないバイトがあります。変換元を確認してください。`
           : unchanged;
   const canConvert = path != null && inspection != null && blockedReason == null && !busy;
 

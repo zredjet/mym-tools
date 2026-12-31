@@ -5,13 +5,13 @@
  * - `booleanCandidates(doc, ids)`: ブーリアンにできる選択なら、子にするノード (重なり順、背面が先)。できなければ null。
  *   2 個以上で、どれも矩形・楕円・パス・ブーリアン、すべて同じ親 (祖先も選ばれているノードは除いて数える)
  * - `createBooleanFromNodes(doc, ids, op, booleanId)`: 選んだノードを、選択の中で最も前面のものの位置に置いた
- *   ブーリアンに入れる。子の順は元の重なり順。塗り・線・影は最背面の子のものを写し、不透明度は 1、表示、
+ *   ブーリアンに入れる。子の順は元の重なり順。塗り・線・影は最背面の子のものをコピーし、不透明度は 1、表示、
  *   ロックなし。名前は演算の名前。ノード数・深さの上限を超えるなら何もしない
  * - `setBooleanOp(doc, ids, op)`: 選択の中のブーリアンの演算を変える。名前が元の演算の既定の名前のままなら、
  *   名前も新しい演算の名前にする
  *
  * §4.15.1 の不変条件 (ブーリアンの子は 1 個以上で、種類は rect / ellipse / path / boolean だけ) は、
- * `booleanCandidates` が種類を確かめ、子を同じ親から移すだけなので保たれる (元の親は子を失うが、2 個以上を
+ * `booleanCandidates` が種類を確認し、子を同じ親から移すだけなので保たれる (元の親は子を失うが、2 個以上を
  * 1 個のブーリアンに置き換えるので空にはならない)。
  */
 import { BOOLEAN_OP_NAMES, createBoolean } from "./create";
@@ -59,7 +59,7 @@ export function booleanCandidates(
   return { ids: tops, parent };
 }
 
-/** 塗り・線・影を写す (文書は書き換えない約束なので、オブジェクトは共有してよい)。子にできる種類はどれもこの 3 つを持つ。 */
+/** 塗り・線・影をコピーする (文書は書き換えない規約なので、オブジェクトは共有してよい)。子にできる種類はどれもこの 3 つを持つ。 */
 function copyLook(node: CanvasNode): Partial<Pick<BooleanNode, "fill" | "stroke" | "shadow">> {
   if (
     node.type !== "rect" &&

@@ -1,6 +1,6 @@
 /**
  * キャンバス (module id `vector`) の payload v3 = シーン形式。
- * 仕様の正典は `docs/canvas-editor-design.md` §3 (ADR-0026) と、v2 からの差分の §3 (ADR-0028)。
+ * 正式な仕様は `docs/canvas-editor-design.md` §3 (ADR-0026) と、v2 からの差分の §3 (ADR-0028)。
  *
  * この型が保存形式そのもので、エディタのメモリ上のモデルも同じ形を使う (変換層を持たない)。
  * すべてのフィールドは必須。未知のフィールドは Rust の検証で拒否される。
@@ -101,7 +101,7 @@ interface NodeCommon {
 }
 
 /**
- * 親の座標系での左上 (回転の前の箱) と大きさ、回転。
+ * 親の座標系での左上 (回転の前のボックス) と大きさ、回転。
  * 親が frame ならその左上が原点、ページ直下ならページの原点。
  * group とブーリアンは座標系を作らないので、その子は自分の親の座標系で持つ。
  */
@@ -111,7 +111,7 @@ interface BoxGeometry {
   width: number;
   height: number;
   /**
-   * 回転 (度)。時計回りが正 (SVG の rotate と同じ向き)。箱の中心 (x + width/2, y + height/2) の
+   * 回転 (度)。時計回りが正 (SVG の rotate と同じ向き)。ボックスの中心 (x + width/2, y + height/2) の
    * まわりに回す。-180 以上 180 以下で、エディタは -180 より大きく 180 以下にそろえて書く
    */
   rotation: number;
@@ -165,7 +165,7 @@ export interface LineNode extends NodeCommon {
 /**
  * - `auto-width`: 折り返さない。幅と高さは内容に従う
  * - `auto-height`: 幅は固定で折り返す。高さは内容に従う
- * - `fixed`: 幅も高さも固定。はみ出した分も描く
+ * - `fixed`: 幅も高さも固定。はみ出した部分も描く
  */
 export type TextSizing = "auto-width" | "auto-height" | "fixed";
 export type TextAlign = "left" | "center" | "right";
@@ -209,8 +209,8 @@ export interface SvgNode extends NodeCommon, BoxGeometry {
 }
 
 /**
- * 点と曲線で作る形 (§3.8、§4.12)。点は自分の座標系 (箱の左上が原点、回転の前) で持ち、
- * 箱は形の曲線の範囲 (ハンドルの先は含めない) にぴったり合わせる。
+ * 点と曲線で作る形 (§3.8、§4.12)。点は自分の座標系 (ボックスの左上が原点、回転の前) で持ち、
+ * ボックスは形の曲線の範囲 (ハンドルの先は含めない) にぴったり合わせる。
  */
 export interface PathNode extends NodeCommon, BoxGeometry {
   type: "path";
@@ -262,7 +262,7 @@ export type FillRule = "nonzero" | "evenodd";
 export type HandleMirror = "none" | "angle" | "angle-length";
 
 export interface PathPoint {
-  /** ノードの箱の左上を原点とする座標 (回転の前) */
+  /** ノードのボックスの左上を原点とする座標 (回転の前) */
   x: number;
   y: number;
   /** 前の点から来る曲線のハンドル。点からの相対。null は直線で入る */

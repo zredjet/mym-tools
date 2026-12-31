@@ -144,7 +144,7 @@ describe("placeAsset", () => {
       // group は座標系を作らないので、F の座標系で中心が (175, 20)
       expect(result.node).toMatchObject({ x: 170, y: 15, width: 10, height: 10 });
     }
-    // 切り抜く frame なら、見えない所には入れない
+    // 切り抜く frame なら、見えない部分には入れない
     const clipped = placed(overflowGroupDocument(true), {
       pageId: "page1",
       scopeId: "g",
@@ -155,14 +155,14 @@ describe("placeAsset", () => {
     expect(clipped.parent).toEqual({ kind: "page", id: "page1" });
   });
 
-  it("同じ中身のアセットは使い回す", () => {
+  it("同じ内容のアセットは使い回す", () => {
     const first = placed(sampleDocument());
     const second = placed(first.doc, { center: { x: 900, y: 700 } });
     expect(Object.keys(second.doc.assets)).toHaveLength(1);
     const a = first.node?.type === "image" ? first.node.assetId : "";
     const b = second.node?.type === "image" ? second.node.assetId : "";
     expect(b).toBe(a);
-    // 別の中身なら別のアセット
+    // 別の内容なら別のアセット
     const third = placed(second.doc, { asset: imageAsset(200, 100, 1) });
     expect(Object.keys(third.doc.assets)).toHaveLength(2);
   });
@@ -248,7 +248,7 @@ describe("回転した frame へ置く (§4.11.2)", () => {
     });
     expect(parent).toEqual({ kind: "node", id: "f" });
     expect(node).toMatchObject({ width: 40, height: 20, rotation: 0 });
-    // 置いた箱の中心は、整数に丸めた分 (0.5 以内) を除いて指定の点
+    // 置いたボックスの中心は、整数に丸めた分 (0.5 以内) を除いて指定の点
     const placedCenter = applyToPoint(nodePageMatrix(next, id), { x: 20, y: 10 });
     expect(Math.hypot(placedCenter.x - center.x, placedCenter.y - center.y)).toBeLessThanOrEqual(
       Math.SQRT1_2,
@@ -264,7 +264,7 @@ describe("回転した frame へ置く (§4.11.2)", () => {
       { kind: "page", id: FIRST_PAGE_ID },
     );
 
-  it("contain: frame の向きで置いた箱が収まらなければ、その frame の子にしない", () => {
+  it("contain: frame の向きで置いたボックスが収まらなければ、その frame の子にしない", () => {
     // 25×200 は frame の向きではページ上で 200×25 になり、frame からはみ出す
     const { parent, node } = placed(tallFrameDoc(), {
       pageId: FIRST_PAGE_ID,

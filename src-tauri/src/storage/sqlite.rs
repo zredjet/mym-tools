@@ -172,10 +172,10 @@ fn initialize_schema(conn: &mut Connection) -> Result<(), AppError> {
 ///
 /// 一致しない場合は **両方向 (より新しい / より古い) で** `UnsupportedDbSchemaVersion` を
 /// 返す (`data-model.md` §4 / `architecture.md` §9: 起動を停止しエラー画面):
-/// - **より新しい**: 新版アプリで作った DB を旧版アプリで開いたケース
+/// - **より新しい**: 新バージョンアプリで作った DB を旧バージョンアプリで開いたケース
 /// - **より古い**: 通常の起動 bootstrap を通らず、migration 前の DB を直接開いたケース
 ///
-/// 通常起動では `storage::bootstrap::migrate_if_needed` が旧 DB を先に現行版へ上げるため、
+/// 通常起動では `storage::bootstrap::migrate_if_needed` が旧 DB を先に現行バージョンへ上げるため、
 /// 本関数は storage 構築時の最終ガードとして完全一致だけを受け入れる。
 fn verify_schema_version(conn: &Connection) -> Result<(), AppError> {
     let db_version: i64 = conn
@@ -197,8 +197,8 @@ fn verify_schema_version(conn: &Connection) -> Result<(), AppError> {
 /// バックアップファイルの `meta.db_schema_version` を読み、リストア可能か判定する。
 ///
 /// - meta 行が無い → MyMyTools の DB ではないので `AppError::Storage`
-/// - 現行より新しい → `AppError::UnsupportedDbSchemaVersion` (旧版アプリでは開けない)
-/// - 現行以下 → その版を返す (旧版はリストア後に migration を適用する)
+/// - 現行より新しい → `AppError::UnsupportedDbSchemaVersion` (旧バージョンアプリでは開けない)
+/// - 現行以下 → そのバージョンを返す (旧バージョンはリストア後に migration を適用する)
 pub(crate) fn read_backup_schema_version(conn: &Connection) -> Result<i64, AppError> {
     let db_version: Option<i64> = conn
         .query_row(
@@ -626,7 +626,7 @@ impl StorageService for SqliteStorage {
             drop(backup);
             // 旧 schema のバックアップ (例: pre-migration-v2) を戻した場合、再起動までの間も
             // 現行 schema 前提のクエリが通るよう、同じ接続上で additive migration を適用する
-            // (ADR-0011)。リストア元ファイルは旧 schema のまま残るので控えは失われない。
+            // (ADR-0011)。リストア元ファイルは旧 schema のまま残るのでバックアップは失われない。
             if src_version < CURRENT_DB_SCHEMA_VERSION {
                 apply_pending_migrations(dst_conn, src_version)?;
             }
@@ -1284,7 +1284,7 @@ impl SqliteStorage {
                     .map_err(|e| e.into_upgrade_error(module_id))?;
                 from_version += 1;
             }
-            // 新版 payload で search_text 再生成
+            // 新バージョン payload で search_text 再生成
             let new_search_text = build_search_text_for_upgrade(
                 &row.title,
                 &row.tags,
@@ -1300,8 +1300,8 @@ impl SqliteStorage {
             ) {
                 Ok(updated) => updated,
                 // 書き戻しに失敗しても (ディスクが一杯など) 変換した結果は返す (`data-model.md` §7.6、
-                // ADR-0027)。行は古い版のまま残り、次に読んだときにもう一度変換する。利用者の保存は
-                // `ScopedStorage::update_item` が保存されている payload を引き上げられることを確かめて通す
+                // ADR-0027)。行は古いバージョンのまま残り、次に読んだときにもう一度変換する。利用者の保存は
+                // `ScopedStorage::update_item` が保存されている payload を引き上げられることを確認して通す
                 Err(error) => {
                     tracing::warn!(
                         module_id,
@@ -1709,15 +1709,15 @@ impl ItemRowRaw {
     }
 }
 
-/// 保存されている行を利用者の保存で上書きしてよいかを、上書きと同じトランザクションの中で確かめる
+/// 保存されている行を利用者の保存で上書きしてよいかを、上書きと同じトランザクションの中で確認する
 /// (ADR-0027)。
 ///
-/// - 今の版の行: そのまま許す (payload を読まない)
-/// - 古い版の行: 保存されている payload の引き上げを試し、失敗するなら拒否する。変換できず開けない
+/// - 今のバージョンの行: そのまま許す (payload を読まない)
+/// - 古いバージョンの行: 保存されている payload の引き上げを試し、失敗するなら拒否する。変換できず開けない
 ///   作品を、画面を通さない呼び出しで別の内容に置き換えて消さないため。引き上げられるなら許す
-///   (Eager-on-Read の書き戻しに失敗して古い版のまま残った行への保存を止めない)。引き上げの失敗の
+///   (Eager-on-Read の書き戻しに失敗して古いバージョンのまま残った行への保存を止めない)。引き上げの失敗の
 ///   扱いは Eager-on-Read と同じ (`ModuleError::into_upgrade_error`)
-/// - 新しい版の行 (新しいアプリで書いた行): 拒否する。読めない内容を上書きしない
+/// - 新しいバージョンの行 (新しいアプリで書いた行): 拒否する。読めない内容を上書きしない
 /// - 行が無い: `NotFound`
 fn ensure_overwritable(
     tx: &rusqlite::Transaction,
@@ -1839,9 +1839,9 @@ mod tests {
         SqliteStorage::open(":memory:").expect("in-memory storage")
     }
 
-    // キャンバスの版に依存するテストは、版の定数 (`vector::testing::CURRENT`) から期待する版と契約データ
-    // (`model/fixtures/payload-v<版>.json`) を選ぶ。定数が 2 でも 3 でも通る (§3.9)。v1 の作品のテストは、
-    // 版が 3 のときの経路 (v1 → v2 → v3) も確かめる。今の版は本物の `VectorModule`、ほかの版は
+    // キャンバスのバージョンに依存するテストは、バージョンの定数 (`vector::testing::CURRENT`) から期待するバージョンと契約データ
+    // (`model/fixtures/payload-v<バージョン>.json`) を選ぶ。定数が 2 でも 3 でも通る (§3.9)。v1 の作品のテストは、
+    // バージョンが 3 のときの経路 (v1 → v2 → v3) も確認する。今のバージョンは本物の `VectorModule`、ほかのバージョンは
     // `VectorModuleAt` を使う (`vector_backend_at` / `module_backends_at`)。
     use crate::modules::vector::testing::{
         module_backends_at, upgrade_to_current, v1_upgrade_case, valid_payload, vector_backend_at,
@@ -1862,7 +1862,7 @@ mod tests {
 
     /// v1 の作品を、切替前のアプリが書いた形 (payload_schema_version = 1) で入れる。
     /// `search_text` は v2 から求める値と必ず違う値にする (書き戻しが `search_text` も
-    /// 書き換えることを確かめるため)。
+    /// 書き換えることを確認するため)。
     fn insert_vector_v1(
         storage: &dyn StorageService,
         project_id: &ProjectId,
@@ -1940,7 +1940,7 @@ mod tests {
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><text>{text}</text><!--{}--></svg>",
             "large embedded document".repeat(10000)
         );
-        // 大きな埋め込み SVG を持つ今の版の文書 (v1 から変換した形)
+        // 大きな埋め込み SVG を持つ今のバージョンの文書 (v1 から変換した形)
         let payload = upgrade_to_current(
             module.as_ref(),
             1,
@@ -2020,7 +2020,7 @@ mod tests {
         let module = modules.iter().find(|m| m.id() == "vector").unwrap().clone();
         assert_eq!(module.current_payload_version(), CURRENT);
         let p = storage.create_project("図", None).unwrap();
-        // 画像と埋め込み SVG を含む今の版の文書
+        // 画像と埋め込み SVG を含む今のバージョンの文書
         let full = valid_payload(CURRENT, "full");
         let scoped = storage.clone().scoped_for(module.clone());
         let id = scoped
@@ -2051,7 +2051,7 @@ mod tests {
             // 検索用テキストが文書と合わない文書と、ポリシーを通らない埋め込み SVG は取り込まない
             let mut forged = parsed.clone();
             forged.projects[0].items[0].payload["text"] = serde_json::json!("forged");
-            // 埋め込み SVG の根に onload を足す。抽出する文字は変わらないので、アセットと文書の
+            // 埋め込み SVG の根に onload を追加する。抽出する文字は変わらないので、アセットと文書の
             // text は合ったまま、SVG ポリシーだけで拒否される
             let mut unsafe_svg = parsed.clone();
             let mut patched = 0;
@@ -2102,7 +2102,7 @@ mod tests {
         assert!(scoped
             .create_item(&p.id, "invalid index", &[], forged)
             .is_err());
-        // 古い版の形は、もう新しく保存できない
+        // 古いバージョンの形は、もう新しく保存できない
         let (v1, _) = v1_upgrade_case(CURRENT, "svgedit-document");
         assert!(scoped.create_item(&p.id, "v1", &[], v1).is_err());
         for version in (2..=CURRENT).filter(|version| *version < CURRENT) {
@@ -2111,7 +2111,7 @@ mod tests {
         }
     }
 
-    /// 切替前に保存した v1 の作品は、読んだときに今の版へ変換して書き戻す (Eager-on-Read、ADR-0006)。
+    /// 切替前に保存した v1 の作品は、読んだときに今のバージョンへ変換して書き戻す (Eager-on-Read、ADR-0006)。
     /// 利用者の編集ではないので data_revision も updated_at も変えない。
     #[test]
     fn vector_v1_items_are_upgraded_on_read_without_bumping_data_revision() {
@@ -2172,7 +2172,7 @@ mod tests {
         // 2 回目の読み込みは何も変えない
         assert_eq!(scoped.get_item(&id).unwrap().payload, expected);
         assert_eq!(storage.data_revision().unwrap(), revision);
-        // 保存は今の版で書き、利用者の編集として data_revision を増やす
+        // 保存は今のバージョンで書き、利用者の編集として data_revision を増やす
         scoped
             .update_item(&id, "古い作品", &[], item.payload.clone())
             .unwrap();
@@ -2240,7 +2240,7 @@ mod tests {
             let good_out = items.iter().find(|item| item.id == good_id).unwrap();
             assert_eq!(good_out.payload_schema_version, version);
             assert_eq!(good_out.payload, expected);
-            // 取り込む側でも変換に失敗し、失敗として数える (黙って捨てない)
+            // 取り込む側でも変換に失敗し、失敗として数える (通知せずに捨てない)
             let parsed = parse_export_json(&serde_json::to_string(&exported).unwrap()).unwrap();
             let target: Arc<dyn StorageService> = Arc::new(in_memory_storage());
             let result = apply_import(&target, &registry, &parsed);
@@ -2353,7 +2353,7 @@ mod tests {
         assert_eq!(storage.data_revision().unwrap(), revision + 1);
     }
 
-    /// 切替前のアプリが書き出した JSON (vector は payload v1) を取り込むと、今の版で入る。
+    /// 切替前のアプリが書き出した JSON (vector は payload v1) を取り込むと、今のバージョンで入る。
     #[test]
     fn vector_v1_items_in_an_old_export_file_are_imported_as_the_current_version() {
         for version in versions() {
@@ -2443,7 +2443,7 @@ mod tests {
             .unwrap()
     }
 
-    /// 版が 3 のとき、v2 の作品は読んだときに v3 へ変換して書き戻す (§3.9、ADR-0006)。利用者の編集
+    /// バージョンが 3 のとき、v2 の作品は読んだときに v3 へ変換して書き戻す (§3.9、ADR-0006)。利用者の編集
     /// ではないので data_revision も updated_at も変えない。検索用テキストは変わらない。
     #[test]
     fn vector_v2_items_are_upgraded_to_v3_on_read_without_bumping_data_revision() {
@@ -2477,8 +2477,8 @@ mod tests {
         assert!(scoped.update_item(&id, "作品", &[], v2).is_err());
     }
 
-    /// 版が 3 のとき、壊れた v2 の作品 (v2 の検証を通らないもの) は開けず、v2 のまま残り、上書きを拒否する。
-    /// エクスポートでは v2 のまま書き出して `not_upgraded` で知らせる (§3.9、ADR-0027)。
+    /// バージョンが 3 のとき、壊れた v2 の作品 (v2 の検証を通らないもの) は開けず、v2 のまま残り、上書きを拒否する。
+    /// エクスポートでは v2 のまま書き出して `not_upgraded` で通知する (§3.9、ADR-0027)。
     #[test]
     fn broken_vector_v2_items_stay_v2_when_the_version_is_3() {
         use crate::exchange::export::build_export_data;
@@ -2517,7 +2517,7 @@ mod tests {
         assert_eq!(build.not_upgraded.len(), 1);
         assert_eq!(build.not_upgraded[0].payload_schema_version, 2);
         assert_eq!(storage.data_revision().unwrap(), revision);
-        // 書き出した JSON を取り込む側でも変換に失敗し、失敗として数える (黙って捨てない)
+        // 書き出した JSON を取り込む側でも変換に失敗し、失敗として数える (通知せずに捨てない)
         let parsed = crate::exchange::import::parse_export_json(
             &serde_json::to_string(&build.data).unwrap(),
         )
@@ -2529,7 +2529,7 @@ mod tests {
         assert_eq!(result.failures[0].id, id.as_str());
     }
 
-    /// 版が 3 のとき、v2 の作品を含む JSON (今の main のアプリが書き出したもの) を取り込むと v3 で入る。
+    /// バージョンが 3 のとき、v2 の作品を含む JSON (今の main のアプリが書き出したもの) を取り込むと v3 で入る。
     #[test]
     fn vector_v2_items_in_an_export_file_are_imported_as_v3() {
         use crate::exchange::export::build_export_data;
@@ -3755,8 +3755,8 @@ mod tests {
         assert_eq!(fetched.title, "Crimson");
     }
 
-    /// 上書きの前の確認 (ADR-0027): 古い版の行は引き上げられれば上書きでき、引き上げられなければ
-    /// 拒否する。新しい版 (新しいアプリで書いた行) は拒否する。拒否しても行と data_revision は変えない。
+    /// 上書きの前の確認 (ADR-0027): 古いバージョンの行は引き上げられれば上書きでき、引き上げられなければ
+    /// 拒否する。新しいバージョン (新しいアプリで書いた行) は拒否する。拒否しても行と data_revision は変えない。
     #[test]
     fn update_item_refuses_to_overwrite_rows_it_cannot_read() {
         let storage = Arc::new(in_memory_storage());
@@ -3783,7 +3783,7 @@ mod tests {
             .update_item(&upgradable, "New", &[], new_payload.clone())
             .unwrap();
 
-        // 引き上げの関数が無い版 (0) と新しい版 (3) は拒否する
+        // 引き上げの関数が無いバージョン (0) と新しいバージョン (3) は拒否する
         for (version, expect_future) in [(0, false), (3, true)] {
             let id = insert(version);
             let revision = storage.data_revision().unwrap();
@@ -3965,7 +3965,7 @@ mod tests {
             .create_item(&p.id, "Red", &[], serde_json::json!({"hex": "#f00"}))
             .unwrap();
 
-        // v1 で読み込む → 旧アプリで新版データを開いたケース
+        // v1 で読み込む → 旧アプリで新バージョンデータを開いたケース
         let scoped_v1 = make_color_scoped(&storage, 1);
         let err = scoped_v1.get_item(&id).unwrap_err();
         match err {

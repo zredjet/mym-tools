@@ -58,7 +58,7 @@ const rotatedDoc = () =>
 describe("パネルの位置と大きさ (§4.11.5)", () => {
   const doc = rotatedDoc();
 
-  it("1 個の回転した箱: W / H は回転の前、X / Y は回転した箱の左上の角", () => {
+  it("1 個の回転したボックス: W / H は回転の前、X / Y は回転したボックスの左上の角", () => {
     const pos = readPosition(doc, ["r"])!;
     if (pos.mode !== "box") throw new Error("box でない");
     const corner = getNodeCorners(doc, "r")![0]!;
@@ -83,7 +83,7 @@ describe("パネルの位置と大きさ (§4.11.5)", () => {
     close(getNodeCorners(wider, "r")![3]!, before[3]!);
   });
 
-  it("回転の欄: 同じ値ならその値、違えば混在、箱を持たないノードを含むなら null", () => {
+  it("回転の欄: 同じ値ならその値、違えば混在、ボックスを持たないノードを含むなら null", () => {
     expect(readRotation(doc, ["r"])).toBe(30);
     expect(readRotation(doc, ["r", "c"])).toBe(MIXED);
     expect(readRotation(doc, [])).toBeNull();
@@ -179,7 +179,7 @@ describe("回転した frame の中の作成 (§4.11.2)", () => {
     expect(textParentAt(doc, "p1", null, { x: -18, y: 2 })).toEqual({ kind: "page", id: "p1" });
   });
 
-  it("テキストは frame の向きにそろえる (押した点と離した点を frame の座標系に直して箱にする)", () => {
+  it("テキストは frame の向きにそろえる (押した点と離した点を frame の座標系に直してボックスにする)", () => {
     const parent = { kind: "node", id: "f" } as const;
     const m = nodePageMatrix(doc, "f");
     const start = applyToPoint(m, { x: 10, y: 20 });

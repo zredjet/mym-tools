@@ -56,7 +56,7 @@ const CASES: [string, StrokeShape][] = [
   ["太さ 12、実線 (角丸と小さい円がきつい)", { width: 12, cap: "butt", join: "miter", dash: [] }],
 ];
 
-/** 交わりの多い大きな形 (合体の手間が大きい)。1 秒ほどで終わるか、手間を見積もって断ること (§4.16)。 */
+/** 交わりの多い大きな形 (合体の計算コストが大きい)。1 秒ほどで終わるか、計算コストを見積もって拒否すること (§4.16)。 */
 const point = (x: number, y: number, h?: [number, number]) => ({
   x,
   y,
@@ -102,7 +102,7 @@ describe("outlineStroke の速さ (交わりの多い形)", () => {
     ],
   ];
   for (const [name, subpaths, stroke] of heavy) {
-    it(`${name}: ${HEAVY_BUDGET_MS} ms 以内に終わるか断る`, () => {
+    it(`${name}: ${HEAVY_BUDGET_MS} ms 以内に終わるか拒否する`, () => {
       const t0 = performance.now();
       const result = strokeOutline(subpaths, stroke);
       const ms = performance.now() - t0;

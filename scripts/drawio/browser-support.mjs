@@ -10,8 +10,8 @@ export const MAX_DIAGRAM_BYTES = 1024 * 1024;
 export const EXPECTED_JA = { save: "保存", orthogonalEnds: "直角の端点" };
 
 /**
- * 同梱版ごとに、実行時に確かめる期待値。
- * 版を上げたら行を足し、古い行は基準の再実行のために残す。
+ * 同梱版ごとに、実行時に確認する期待値。
+ * バージョンを上げたら行を追加し、古い行は基準の再実行のために残す。
  * pageMoveKey は、選択が無い時に表示中のページを 1 つ右へ移すキー (Playwright の表記)。
  * 32.6.2 から Shift+矢印はフォーカスの移動になり、ページの移動は Ctrl (macOS は ⌘) + Shift+矢印になった。
  */
@@ -151,7 +151,7 @@ function mxfile(pages) {
 }
 
 /**
- * 旧版で保存した想定の 2 ページの図。1 ページ目は
+ * 旧バージョンで保存した想定の 2 ページの図。1 ページ目は
  * src-tauri/src/modules/vector/fixtures/drawio-export.svg と同じ図、
  * 2 ページ目は swimlane の中と外をつなぐ edge と数式を持つ。
  */
@@ -283,7 +283,7 @@ export function normalizeDrawioFile(xml) {
     );
 }
 
-/** PNG の署名と IHDR を確かめ、幅と高さを返す。 */
+/** PNG の署名と IHDR を確認し、幅と高さを返す。 */
 export function pngSize(buffer) {
   if (
     buffer.length < 24 ||

@@ -2,8 +2,8 @@
 //!
 //! `SqliteStorage::open` の **外** で動く前処理。鶏卵問題回避のため:
 //!
-//! 1. `inspect_db_schema_version(&Path) -> i64` で軽量に現行版を読む (DB が無ければ skip)
-//! 2. 旧版なら `take_pre_migration_backup(...)` で rusqlite Backup API を直接叩いて
+//! 1. `inspect_db_schema_version(&Path) -> i64` で軽量に現行バージョンを読む (DB が無ければ skip)
+//! 2. 旧バージョンなら `take_pre_migration_backup(...)` で rusqlite Backup API を直接叩いて
 //!    `<backups_root>/pre-op/pre-migration-v<N>-<ts>-r<revision>.sqlite` に書き出す
 //! 3. `migrate_if_needed(&Path)` で `MIGRATIONS` を順次適用 (各 tx が末尾で
 //!    `db_schema_version` を bump)
@@ -39,7 +39,7 @@ const PRE_OP_SUBDIR: &str = "pre-op";
 /// - DB ファイル自体が存在しない → `Ok(None)` (新規 DB として扱う)
 /// - `meta` テーブル / `db_schema_version` 行が無い → `Ok(None)` (`SqliteStorage::open` が
 ///   後で初期化を試みる)
-/// - 読み取りエラー (DB ファイルの破損、ロック競合など) や、版が整数でない → `Err`
+/// - 読み取りエラー (DB ファイルの破損、ロック競合など) や、バージョンが整数でない → `Err`
 ///   (起動停止画面に原因を出す)
 ///
 /// 接続は read-only で開き、本関数の戻り直前に必ず close する (writer mutex を握る本接続と
@@ -53,7 +53,7 @@ pub fn inspect_db_schema_version(db_path: &Path) -> Result<Option<i64>, AppError
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(AppError::from)?;
-    // `meta` テーブル / 行が無いときだけ「版なし」とする。それ以外 (破損、ロック競合など) を
+    // `meta` テーブル / 行が無いときだけ「バージョンなし」とする。それ以外 (破損、ロック競合など) を
     // 握りつぶすと migration が飛ばされ、後段で原因の分からない UnsupportedDbSchemaVersion になる
     let has_meta: bool = conn
         .query_row(
@@ -98,10 +98,10 @@ pub fn inspect_db_schema_version(db_path: &Path) -> Result<Option<i64>, AppError
 ///
 /// - DB が存在しない or `db_schema_version` が読めない → 何もせず `Ok(())` (新規 DB は
 ///   `SqliteStorage::open` が `SCHEMA_DDL` で立ち上げる)
-/// - 現行版 = `CURRENT_DB_SCHEMA_VERSION` → 何もせず `Ok(())`
-/// - 現行版 > `CURRENT_DB_SCHEMA_VERSION` (新版 DB を旧版アプリで開く) → 何もせず `Ok(())`
+/// - 現行バージョン = `CURRENT_DB_SCHEMA_VERSION` → 何もせず `Ok(())`
+/// - 現行バージョン > `CURRENT_DB_SCHEMA_VERSION` (新バージョン DB を旧バージョンアプリで開く) → 何もせず `Ok(())`
 ///   (`SqliteStorage::open` 内の `verify_schema_version` が `UnsupportedDbSchemaVersion` を返す)
-/// - 現行版 < `CURRENT_DB_SCHEMA_VERSION` → **pre-migration backup を取った後**、
+/// - 現行バージョン < `CURRENT_DB_SCHEMA_VERSION` → **pre-migration backup を取った後**、
 ///   `MIGRATIONS[from..to]` を順次適用
 ///
 /// 各 Migration エントリは末尾で `UPDATE meta SET db_schema_version = '<to>'` を含むため、
@@ -139,7 +139,7 @@ pub fn migrate_if_needed(db_path: &Path, backups_root: &Path) -> Result<(), AppE
 ///
 /// 起動時 (`migrate_if_needed`) と、旧 schema のバックアップをリストアした直後
 /// (`SqliteStorage::restore_online_backup_from`) の両方から呼ぶ。pre-migration バックアップの
-/// 取得は呼び出し側の責務 (リストア時はリストア元ファイル自体が旧 schema の控えになる)。
+/// 取得は呼び出し側の責務 (リストア時はリストア元ファイル自体が旧 schema のバックアップになる)。
 pub(crate) fn apply_pending_migrations(
     conn: &mut Connection,
     from_version: i64,
@@ -241,7 +241,7 @@ pub(crate) fn read_data_revision(conn: &Connection) -> Option<i64> {
 /// `.partial` は拡張子が `sqlite` でないのでバックアップ一覧・ローテーションの対象外。
 pub(crate) fn write_backup_file(src: &Connection, dst_path: &Path) -> Result<(), AppError> {
     let partial_path = dst_path.with_extension("sqlite.partial");
-    // 前回の異常終了で残った同名 `.partial` があれば捨てる (中身は不完全なコピー)
+    // 前回の異常終了で残った同名 `.partial` があれば捨てる (内容は不完全なコピー)
     let _ = fs::remove_file(&partial_path);
     let result = (|| {
         let mut dst_conn = Connection::open(&partial_path).map_err(AppError::from)?;
@@ -377,7 +377,7 @@ mod tests {
         assert_eq!(inspect_db_schema_version(&no_row).unwrap(), None);
     }
 
-    /// 破損した DB や整数でない版は「版なし」として握りつぶさず、原因付きのエラーにする。
+    /// 破損した DB や整数でないバージョンは「バージョンなし」として握りつぶさず、原因付きのエラーにする。
     #[test]
     fn inspect_reports_unreadable_or_invalid_versions() {
         let dir = tempdir().unwrap();
@@ -411,7 +411,7 @@ mod tests {
     }
 
     /// T-35 相当: 旧 schema (v1) DB に migration を適用すると items.position が全行 0 で追加され、
-    /// 新インデックスが作成され、`db_schema_version` が現行版まで更新される。
+    /// 新インデックスが作成され、`db_schema_version` が現行バージョンまで更新される。
     #[test]
     fn migrate_v1_to_v2_adds_position_column_and_bumps_version() {
         let dir = tempdir().unwrap();
@@ -512,11 +512,11 @@ mod tests {
             .unwrap();
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].title, "Old Item");
-        // リストア元ファイルは v1 のまま (控えとして残る)
+        // リストア元ファイルは v1 のまま (バックアップとして残る)
         assert_eq!(inspect_db_schema_version(&v1_backup).unwrap(), Some(1));
     }
 
-    /// 新版アプリで作られた (schema が新しい) バックアップは verify 段階で拒否する。
+    /// 新バージョンアプリで作られた (schema が新しい) バックアップは verify 段階で拒否する。
     #[test]
     fn verify_rejects_backup_from_newer_schema() {
         let dir = tempdir().unwrap();
@@ -559,14 +559,14 @@ mod tests {
         assert!(!names.iter().any(|n| n.ends_with(".partial")), "{names:?}");
     }
 
-    /// v2 DB (旧 FTS 更新トリガ) を v3 へ移行すると、更新トリガが items_fts の写す列だけに
+    /// v2 DB (旧 FTS 更新トリガ) を v3 へ移行すると、更新トリガが items_fts が参照する列だけに
     /// 絞られ、FTS の同期は保たれる (ADR-0022)。
     #[test]
     fn migrate_v2_to_v3_narrows_fts_update_trigger() {
         let dir = tempdir().unwrap();
         let db = dir.path().join("v2.sqlite");
         let backups = dir.path().join("backups");
-        // 現行 DDL で作ってから、更新トリガと版を v2 当時の形へ戻す
+        // 現行 DDL で作ってから、更新トリガとバージョンを v2 当時の形へ戻す
         drop(SqliteStorage::open(&db).unwrap());
         {
             let conn = Connection::open(&db).unwrap();

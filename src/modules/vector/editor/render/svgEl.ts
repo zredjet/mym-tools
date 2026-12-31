@@ -8,8 +8,8 @@ import type { SvgEl } from "./types";
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
- * 子の差し込み位置を表す要素のタグ。`buildNodeShell` は frame / group の子をここに置かずに返し、
- * 呼び出し側が子を差し込む (`fillSlot` で `SvgEl` を、`svgElToReact` の `slot` で React 要素を)。
+ * 子の挿入位置を表す要素のタグ。`buildNodeShell` は frame / group の子をここに置かずに返し、
+ * 呼び出し側が子を挿入する (`fillSlot` で `SvgEl` を、`svgElToReact` の `slot` で React 要素を)。
  * 文字列や React へそのまま出すことはない。
  */
 export const CHILDREN_SLOT = "#children";
@@ -29,7 +29,7 @@ export function isSvgEl(value: SvgEl | string): value is SvgEl {
   return typeof value !== "string";
 }
 
-/** 子の差し込み位置を、与えた要素で置き換えた木を返す (元の木は変えない)。 */
+/** 子の挿入位置を、与えた要素で置き換えた木を返す (元の木は変えない)。 */
 export function fillSlot(tree: SvgEl, children: SvgEl[]): SvgEl {
   const replaced: (SvgEl | string)[] = [];
   let changed = false;
@@ -103,7 +103,7 @@ export function stripInvalidXmlChars(value: string): string {
 }
 
 /**
- * 自分で組み立てた data URL か (`assetDataUrl` が作る `href`)。中身は base64 で XML に書ける文字だけなので、
+ * 自分で組み立てた data URL か (`assetDataUrl` が作る `href`)。内容は base64 で XML に書ける文字だけなので、
  * 画面の描き直しのたびに大きな文字列を走査しないよう、検査を飛ばす (§4.3)。
  */
 function isOwnDataUrl(name: string, value: string): boolean {
@@ -177,7 +177,7 @@ export interface ToReactOptions {
 
 /**
  * `SvgEl` を React 要素にする。文字列の子は React がエスケープする。
- * XML に書けない文字は文字列化と同じく取り除き、画面と書き出しで中身をそろえる。
+ * XML に書けない文字は文字列化と同じく取り除き、画面と書き出しで内容をそろえる。
  */
 export function svgElToReact(node: SvgEl | string, options: ToReactOptions = {}): ReactNode {
   if (typeof node === "string") return stripInvalidXmlChars(node);

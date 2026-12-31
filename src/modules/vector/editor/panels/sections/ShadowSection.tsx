@@ -16,7 +16,7 @@ function apply(recipe: (doc: CanvasDocument) => CanvasDocument) {
 
 /**
  * 影の節 (§5.3)。対象は frame・矩形・楕円・テキスト・画像。
- * 入切と、X、Y、ぼかし、色、不透明度。欄の変更は影のあるノードだけに当てる。
+ * 入切と、X、Y、ぼかし、色、不透明度。欄の変更は影のあるノードだけに適用する。
  */
 export function ShadowSection({ nodes }: { nodes: readonly ShadowNode[] }) {
   const shadows = nodes.map((node) => node.shadow).filter((s): s is Shadow => s !== null);

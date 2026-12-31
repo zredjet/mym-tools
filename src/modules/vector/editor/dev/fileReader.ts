@@ -2,10 +2,10 @@
  * 開発用の画面のファイルを読む関数 (§4.8)。`<input type="file">` で画像と SVG を選んで読む。
  * アプリの画面からは参照しない (アプリは `canvasIo.ts` が `plugin-dialog` と `vector_read_image` / `vector_read_file` につなぐ)。
  *
- * Rust の検証の代わりに、大きさと種類だけを確かめる。SVG の `text` は Rust の代わりに
+ * Rust の検証の代わりに、大きさと種類だけを確認する。SVG の `text` は Rust の代わりに
  * `validateSvg` で抽出する (draw.io の SVG の変換はしない)。
  *
- * 検証のため、`window.__canvasImport` から次に読むファイルを差し込める (ファイル選択を開かずに、
+ * 検証のため、`window.__canvasImport` から次に読むファイルを設定できる (ファイル選択を開かずに、
  * ボタンや画像ツールの流れを試せる)。
  *   __canvasImport.queue({ kind: "image", dataUrl, name })   次の 1 回はこれを返す (null は取り消し)
  *   __canvasImport.importAt(file, { x, y })                   OS からのドロップの代わり

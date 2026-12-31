@@ -68,7 +68,7 @@ describe("flattenTargets", () => {
 });
 
 describe("flattenNodes (1 個)", () => {
-  it("回転した角丸の矩形は、同じ箱・同じ回転・同じ見た目のパス (ID も同じ)", () => {
+  it("回転した角丸の矩形は、同じボックス・同じ回転・同じ見た目のパス (ID も同じ)", () => {
     const rect = createRect({
       id: "r",
       name: "角丸",
@@ -163,7 +163,7 @@ describe("flattenNodes (1 個)", () => {
     expect(checkSavable(out.doc)).toBeNull();
   });
 
-  it("大きさ 0 の矩形と、結果が空のブーリアンは当てない", () => {
+  it("大きさ 0 の矩形と、結果が空のブーリアンは適用しない", () => {
     const doc = docOf(
       ["z", "i"],
       [
@@ -228,7 +228,7 @@ describe("flattenNodes (複数)", () => {
       fillRule: "nonzero",
     });
     expect(path.subpaths).toHaveLength(3);
-    // 重なった所が穴にならない (塗りのある形は向きをそろえてある)
+    // 重なった部分が穴にならない (塗りのある形は向きをそろえてある)
     const local: Subpath[] = path.subpaths;
     expect(containsPoint(local, { x: 15 - path.x, y: 15 - path.y }, "nonzero")).toBe(true);
     // 線は開いた輪郭のまま
@@ -258,7 +258,7 @@ describe("flattenNodes (複数)", () => {
     );
   });
 
-  it("ブーリアンの結果が求められなければ当てない", () => {
+  it("ブーリアンの結果が求められなければ適用しない", () => {
     const doc = docOf(
       ["u", "r"],
       [
@@ -273,9 +273,9 @@ describe("flattenNodes (複数)", () => {
     expect(flattenNodes(doc, ["u", "r"], "m")).toEqual({ ok: false, reason: "booleanFailed" });
   });
 
-  it("結果が大きさの上限を超えるなら当てない", () => {
+  it("結果が大きさの上限を超えるなら適用しない", () => {
     const max = CANVAS_LIMITS.maxCoordinate;
-    // 点もハンドルの相対値も範囲の中だが、まとめると曲線の範囲 (箱) が maxSize を超える
+    // 点もハンドルの相対値も範囲の中だが、まとめると曲線の範囲 (ボックス) が maxSize を超える
     const far = docOf(
       ["p", "q"],
       [
@@ -394,7 +394,7 @@ describe("flattenNodes (複数、ブーリアンの子と非表示)", () => {
     expect(inside(out.doc, { x: 305, y: 5 })).toBe(false);
   });
 
-  it("ブーリアンの外でも、非表示のノードはまとめない。全部が非表示なら当てない", () => {
+  it("ブーリアンの外でも、非表示のノードはまとめない。全部が非表示なら適用しない", () => {
     const doc = docOf(
       ["a", "b"],
       [

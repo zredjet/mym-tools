@@ -44,7 +44,7 @@ use crate::modules::urlquery::UrlQueryModule;
 /// アプリで利用するすべての ModuleBackend を順序付きで返す。
 ///
 /// AppState 構築時に `HashMap<&'static str, Arc<dyn ModuleBackend>>` へ詰め直すため、
-/// この順序は UI 表示順を表さない。Frontend の表示順は `src/modules/registry.ts` が正典。
+/// この順序は UI 表示順を表さない。Frontend の表示順は `src/modules/registry.ts` が正式な定義。
 pub fn module_backends() -> Vec<Arc<dyn ModuleBackend>> {
     vec![
         Arc::new(HashModule),

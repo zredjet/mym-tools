@@ -50,7 +50,7 @@ describe("リサイズハンドル", () => {
     expect(handleAt(box, { x: 200, y: 94 }, 1)).toBeNull();
   });
 
-  it("画面上で小さい選択は、枠の内側ではハンドルに当てない (中を押せば動かせる)", () => {
+  it("画面上で小さい選択は、枠の内側ではハンドルに適用しない (中を押せば動かせる)", () => {
     // 32 画面 px 未満が小さい選択。20 px の図形の右辺の 3 px 内側は動かす場所
     const twenty = { x: 0, y: 0, width: 20, height: 20 };
     expect(handleAt(twenty, { x: 17, y: 10 }, 1)).toBeNull();
@@ -116,7 +116,7 @@ describe("線の端点とガイド線", () => {
 });
 
 describe("回転した枠 (§4.11.3)", () => {
-  /** 200×100 の箱を中心 (200, 150) のまわりに 90° 回した枠 (ページでは 150..250, 50..250) */
+  /** 200×100 のボックスを中心 (200, 150) のまわりに 90° 回した枠 (ページでは 150..250, 50..250) */
   const turned: HandleBox = {
     matrix: multiply(translate(100, 100), rotate(90, 100, 50)),
     width: 200,
@@ -139,7 +139,7 @@ describe("回転した枠 (§4.11.3)", () => {
     expect(boxHandleCursor(rectBox, "nw")).toBe("nwse-resize");
   });
 
-  it("回した枠は枠の座標系で当てる。ハンドルの位置と 4 隅も回す", () => {
+  it("回した枠は枠の座標系で適用する。ハンドルの位置と 4 隅も回す", () => {
     expect(handleBoxRect(turned)).toBeNull();
     expect(handleBoxAngle(turned)).toBe(90);
     // 枠の左上 (0, 0) はページの (250, 50)

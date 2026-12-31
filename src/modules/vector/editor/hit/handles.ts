@@ -3,8 +3,8 @@
  *
  * 選択枠は 2 通り (§4.11.3)。
  * - 軸に平行な矩形 (`Rect`): 複数選択・group・ブーリアン・線・回転していないノード。`handleAt` などの第 1 段階の関数
- * - 回転した枠 (`HandleBox`): 1 個だけ選んだ、ページ上の角度が 0 でない箱を持つノード。`boxHandleAt` など。
- *   軸に平行な枠を `rectHandleBox` で包んで渡すと、第 1 段階の関数と同じ値を返す
+ * - 回転した枠 (`HandleBox`): 1 個だけ選んだ、ページ上の角度が 0 でないボックスを持つノード。`boxHandleAt` など。
+ *   軸に平行な枠を `rectHandleBox` でラップしで渡すと、第 1 段階の関数と同じ値を返す
  *
  * 回転のハンドルは枠の 4 隅のすぐ外 (リサイズのハンドルの外側、`ROTATE_HIT` 画面 px 以内)。
  */
@@ -23,7 +23,7 @@ export const CORNER_HIT = 6;
 /** 辺のハンドルが当たる、辺からの距離 (画面 px)。辺の全体で当たる。 */
 export const EDGE_HIT = 4;
 /**
- * 画面上の幅か高さがこれより小さい選択は、枠の内側でハンドルに当てない
+ * 画面上の幅か高さがこれより小さい選択は、枠の内側でハンドルに適用しない
  * (小さな図形でも中を押せば動かせるように。§4.6)。
  */
 export const SMALL_SELECTION = 32;
@@ -197,7 +197,7 @@ function localRect(box: HandleBox): Rect {
   return { x: 0, y: 0, width: box.width, height: box.height };
 }
 
-/** 描くハンドル (`visibleHandles` の回転した枠の版)。 */
+/** 描くハンドル (`visibleHandles` の回転した枠のバージョン)。 */
 export function boxVisibleHandles(box: HandleBox, zoom: number): ResizeHandle[] {
   return visibleHandles(handleBoxRect(box) ?? localRect(box), zoom);
 }
@@ -210,7 +210,7 @@ export function boxHandlePosition(box: HandleBox, handle: ResizeHandle): Point {
 }
 
 /**
- * 点 (ページ座標) の下のリサイズハンドル (`handleAt` の回転した枠の版)。枠の座標系に直して同じ規則で判定する
+ * 点 (ページ座標) の下のリサイズハンドル (`handleAt` の回転した枠のバージョン)。枠の座標系に直して同じ規則で判定する
  * (行列は回転と平行移動だけなので、距離は変わらない)。
  */
 export function boxHandleAt(box: HandleBox, point: Point, zoom: number): ResizeHandle | null {

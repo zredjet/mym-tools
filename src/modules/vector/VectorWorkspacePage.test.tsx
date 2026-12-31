@@ -150,7 +150,7 @@ function createTextWithTool(): string {
   return id!;
 }
 /**
- * 本文の編集が終わった時点で、確認のモーダルがまだ出ていなかったかを記録する (離れるときは、確かめる前に
+ * 本文の編集が終わった時点で、確認のモーダルがまだ出ていなかったかを記録する (離れるときは、確認する前に
  * `flushEdits("leave")` が編集を終える。モーダルがフォーカスを取って編集欄の blur で終わるのでは遅い)。
  */
 function watchTextEditEnd() {
@@ -326,7 +326,7 @@ describe("読み込み", () => {
     // 削除の確認で、先に書き出せることを添える
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "先に「元の SVG を書き出す」で中身を取り出せます",
+      "先に「元の SVG を書き出す」で内容を取り出せます",
     );
   });
 
@@ -541,7 +541,7 @@ describe("保存", () => {
     expect(screen.getByText("保存済み")).toBeVisible();
   });
 
-  it("空のテキストを作って ⌘S で保存した後、空のまま離れても確かめない", async () => {
+  it("空のテキストを作って ⌘S で保存した後、空のまま離れても確認しない", async () => {
     vi.mocked(items.getItem).mockResolvedValue(item("a1", "既存", fixturePayload("full")));
     await start("/projects/p1/m/vector/edit/a1");
     const before = state().doc;
@@ -601,7 +601,7 @@ describe("保存", () => {
 });
 
 describe("未保存の確認", () => {
-  it("新規の前に確かめ、戻れば文書を残す", async () => {
+  it("新規の前に確認し、戻れば文書を残す", async () => {
     await start();
     addRect();
     fireEvent.click(screen.getByRole("button", { name: "新規" }));
@@ -637,7 +637,7 @@ describe("未保存の確認", () => {
     fireEvent.click(saveButton());
     await flush();
     expect(screen.getByText("保存済み")).toBeVisible();
-    // ⌘N: 値を入れてから未保存を確かめる
+    // ⌘N: 値を入れてから未保存を確認する
     typeX("200");
     pressMod("n");
     expect(screen.getByRole("dialog")).toHaveTextContent("未保存の変更を破棄しますか？");
@@ -768,7 +768,7 @@ describe("未保存の確認", () => {
     expect(state().doc.nodes).toHaveProperty("r1");
   });
 
-  it("範囲外の値を打っている間は、欄を赤くして確定されないことを知らせる", async () => {
+  it("範囲外の値を打っている間は、欄を赤くして確定されないことを示しる", async () => {
     await start();
     addRect();
     act(() => state().setSelection(["r1"]));
@@ -857,7 +857,7 @@ describe("未保存の確認", () => {
     uninstall();
   });
 
-  it("同じ URL へ開き直すときも、入力欄に打っただけの値を入れてから確かめる", async () => {
+  it("同じ URL へ開き直すときも、入力欄に打っただけの値を入れてから確認する", async () => {
     vi.mocked(items.listItemSummaries).mockResolvedValue([summary("a1", "既存")]);
     vi.mocked(items.getItem).mockResolvedValue(item("a1", "既存", fixturePayload("empty")));
     const { router } = await start("/projects/p1/m/vector/edit/a1");
@@ -890,7 +890,7 @@ describe("未保存の確認", () => {
     fireEvent.click(screen.getByRole("button", { name: "続行" }));
     await flush();
     expect(native.close).toHaveBeenCalledOnce();
-    // 閉じられなかった。次の閉じる要求も、画面の移動も確かめる
+    // 閉じられなかった。次の閉じる要求も、画面の移動も確認する
     const second = { preventDefault: vi.fn() };
     await act(async () => {
       await handler(second);
@@ -919,7 +919,7 @@ describe("未保存の確認", () => {
     expect(rects).toEqual([expect.objectContaining({ width: 100, height: 80 })]);
   });
 
-  it("ドラッグの途中の閉じる要求と画面の移動は、ドラッグを取り消してから確かめる", async () => {
+  it("ドラッグの途中の閉じる要求と画面の移動は、ドラッグを取り消してから確認する", async () => {
     native.enabled = true;
     const uninstall = installWindowCloseCoordinator();
     const { router } = await start();
@@ -945,7 +945,7 @@ describe("未保存の確認", () => {
     uninstall();
   });
 
-  it("本文の編集中は、確定してから未保存を確かめる", async () => {
+  it("本文の編集中は、確定してから未保存を確認する", async () => {
     vi.mocked(items.getItem).mockResolvedValue(item("a1", "既存", fixturePayload("full")));
     await start("/projects/p1/m/vector/edit/a1");
     const textId = Object.values(state().doc.nodes).find((node) => node.type === "text")!.id;
@@ -959,7 +959,7 @@ describe("未保存の確認", () => {
     expect((state().doc.nodes[textId] as TextNode).text).toBe("変更");
   });
 
-  it("⌘N で離れるときは本文の編集を終え、打った本文を文書に入れてから確かめる", async () => {
+  it("⌘N で離れるときは本文の編集を終え、打った本文を文書に入れてから確認する", async () => {
     await start();
     const textId = createTextWithTool();
     const editor = textEditor();
@@ -1041,7 +1041,7 @@ describe("未保存の確認", () => {
     expect(state().doc.nodes).not.toHaveProperty("r1");
   });
 
-  it("作品の切替と画面の移動は、未保存なら止めて確かめる", async () => {
+  it("作品の切替と画面の移動は、未保存なら止めて確認する", async () => {
     vi.mocked(items.listItemSummaries).mockResolvedValue([summary("a1", "既存")]);
     const { router } = await start();
     addRect();
@@ -1082,7 +1082,7 @@ describe("未保存の確認", () => {
     uninstall();
   });
 
-  it("削除は確かめてから行い、新しい作品を開く", async () => {
+  it("削除は確認してから行い、新しい作品を開く", async () => {
     vi.mocked(items.getItem).mockResolvedValue(item("a1", "既存", fixturePayload("full")));
     await start("/projects/p1/m/vector/edit/a1");
     fireEvent.click(screen.getByRole("button", { name: /削除/ }));
@@ -1108,7 +1108,7 @@ describe("取込と書き出し", () => {
     expect(getExportWriter()).toBeNull();
   });
 
-  it("作品バーの「取込」は、今の作品に SVG を置き、draw.io の変換を知らせる", async () => {
+  it("作品バーの「取込」は、今の作品に SVG を置き、draw.io の変換を通知する", async () => {
     await start();
     dialog.open.mockResolvedValueOnce("/tmp/図.svg");
     vi.mocked(vectorReadFile).mockResolvedValueOnce({
@@ -1164,7 +1164,7 @@ describe("取込と書き出し", () => {
     ]);
   });
 
-  it("確認のモーダルの間にドロップしたファイルは、知らせを出して置かない", async () => {
+  it("確認のモーダルの間にドロップしたファイルは、通知を出して置かない", async () => {
     native.enabled = true;
     await start();
     addRect();
@@ -1183,7 +1183,7 @@ describe("取込と書き出し", () => {
     ).toBeInTheDocument();
   });
 
-  it("ドロップしたファイルが読めなければ、理由を知らせて文書を変えない", async () => {
+  it("ドロップしたファイルが読めなければ、理由を通知して文書を変えない", async () => {
     native.enabled = true;
     await start();
     const listener = webview.onDragDropEvent.mock.calls[0]![0];

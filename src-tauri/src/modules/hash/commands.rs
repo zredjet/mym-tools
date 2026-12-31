@@ -109,7 +109,7 @@ pub async fn hash_compute_file(
     join_result.map_err(AppError::from)?
 }
 
-/// `Channel::send` を `FnMut(HashFileProgress)` に包んだ sink。`send` の失敗は warn ログ
+/// `Channel::send` を `FnMut(HashFileProgress)` にラップしだ sink。`send` の失敗は warn ログ
 /// に記録するだけで panic させない (ADR-0009 §2.3 R-9)。
 fn make_channel_sink(
     channel: Channel<HashFileProgress>,

@@ -87,7 +87,7 @@ export function sortStops(stops: readonly GradientStop[]): GradientStop[] {
 }
 
 /**
- * 停止点を足す。いちばん広い隙間の中央に、左の停止点の色で入れる。
+ * 停止点を追加する。いちばん広い隙間の中央に、左の停止点の色で入れる。
  * 上限 (`maxGradientStops`) に達していれば null。
  */
 export function addGradientStop(stops: readonly GradientStop[]): GradientStop[] | null {
@@ -177,7 +177,7 @@ export function withRadial(
 export type Gradient = LinearGradientPaint | RadialGradientPaint;
 
 /**
- * 対象のノードのうちグラデーションの塗りを持つものに、塗りごとの変更を当てる。
+ * 対象のノードのうちグラデーションの塗りを持つものに、塗りごとの変更を適用する。
  * 確定の時点の塗りから求めるので、入力の途中で文書が変わっても古い塗りを書き戻さない。
  * `change` が null を返したノードは変えない。
  */

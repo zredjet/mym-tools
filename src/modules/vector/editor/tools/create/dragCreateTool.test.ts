@@ -17,7 +17,7 @@ type Mods = Partial<Pick<CanvasPointerEvent, "shift" | "alt" | "mod" | "clickCou
 
 /**
  * キャンバス (`useCanvasInput`) と同じく、ツールが変わったら前のツールの `onCancel` を呼ぶ。
- * 作成ツールが自分のハンドラの中で `setTool("select")` を呼んでも、作ったものが残ることを確かめる。
+ * 作成ツールが自分のハンドラの中で `setTool("select")` を呼んでも、作ったものが残ることを確認する。
  */
 function setup(kind: ShapeKind, doc: CanvasDocument = sampleDocument(), zoom = 1) {
   const store = createEditorStore(doc);
@@ -185,7 +185,7 @@ describe("スナップ", () => {
 describe("小数の押下点 (100% 以外の倍率)", () => {
   it("吸着した辺がそのまま辺になり、スマートガイドも出る", () => {
     const { down, move, up, created } = setup("rect", sampleDocument(), 2);
-    down(540.5, 400.5); // 近くに候補のない所。押した点は整数に丸める
+    down(540.5, 400.5); // 近くに候補のない場所。押した点は整数に丸める
     move(560, 420);
     up(560, 420);
     expect(created()).toMatchObject({ x: 541, y: 401 });

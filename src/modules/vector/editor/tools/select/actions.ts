@@ -1,7 +1,7 @@
 /**
  * 選択に関するキー操作 (§5.4 の「編集」の節から呼ぶ)。
- * 文書の操作は `state/commands.ts` の関数を使い、ここでは次だけを足す。
- * - 結果の座標が §3.5 の範囲を超える操作を当てない (矢印、複製、貼り付け)
+ * 文書の操作は `state/commands.ts` の関数を使い、ここでは次だけを追加する。
+ * - 結果の座標が §3.5 の範囲を超える操作を適用しない (矢印、複製、貼り付け)
  * - ロック中・非表示のノードを動かさない (矢印)
  * - Enter / Esc の段階的な動作
  * - 回転した frame の中の矢印は frame の軸に沿って動かす (§4.11.2)
@@ -49,10 +49,10 @@ export function transformableIds(
 }
 
 /**
- * 選択にノードを足す。祖先と子孫は同時に選ばないので、足すノードの祖先や子孫が選択にあれば
- * 外して入れ替える (§4.5)。足すノード同士は互いに祖先・子孫でないこと。
- * 足すノードの祖先の集合を先に作るので、選択と足すノードが数千個でも
- * (選択の数 + 足す数) × 深さ で済む。
+ * 選択にノードを追加する。祖先と子孫は同時に選ばないので、追加するノードの祖先や子孫が選択にあれば
+ * 外して入れ替える (§4.5)。追加するノード同士は互いに祖先・子孫でないこと。
+ * 追加するノードの祖先の集合を先に作るので、選択と追加するノードが数千個でも
+ * (選択の数 + 追加する数) × 深さ で済む。
  */
 export function addToSelection(
   doc: CanvasDocument,
@@ -61,7 +61,7 @@ export function addToSelection(
 ): NodeId[] {
   if (ids.length === 0) return [...selection];
   const adding = new Set(ids);
-  // 足すノードの祖先 (選択にあれば外す)
+  // 追加するノードの祖先 (選択にあれば外す)
   const ancestorsOfAdding = new Set<NodeId>();
   for (const id of adding)
     for (const ancestor of getAncestors(doc, id)) {
@@ -71,7 +71,7 @@ export function addToSelection(
   const related = (id: NodeId) =>
     adding.has(id) ||
     ancestorsOfAdding.has(id) ||
-    // 足すノードの子孫 (選択にあれば外す)
+    // 追加するノードの子孫 (選択にあれば外す)
     getAncestors(doc, id).some((ancestor) => adding.has(ancestor.id));
   return [...selection.filter((id) => !related(id)), ...adding];
 }
@@ -144,7 +144,7 @@ export function nudgeDocument(
 
 /**
  * Shift+H / Shift+V: 選択を左右 (上下) に反転する (§4.11.6)。テキスト・画像・埋め込み SVG・frame を (子孫に)
- * 含む選択と、動かせるものがない選択では何もしない (false)。結果が §3.5 の範囲を超えるなら当てない。
+ * 含む選択と、動かせるものがない選択では何もしない (false)。結果が §3.5 の範囲を超えるなら適用しない。
  */
 export function flipSelection(store: Store, axis: FlipAxis): boolean {
   const state = store.getState();

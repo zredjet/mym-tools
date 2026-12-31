@@ -118,7 +118,7 @@ describe("importFile", () => {
     expect(s().revision).toBe(2);
   });
 
-  it("SVG は埋め込み SVG として置き、notices を知らせる", async () => {
+  it("SVG は埋め込み SVG として置き、notices を通知する", async () => {
     const { store, selected } = setup();
     await importFile(store, svg, options);
     expect(selected()).toMatchObject({ type: "svg", name: "図", width: 200, height: 100 });
@@ -281,7 +281,7 @@ describe("ジェスチャー・作品の入れ替え・本文の編集", () => {
     expect(s().doc).toBe(other);
   });
 
-  it("別の作品が開かれたら、取込の知らせを消す", async () => {
+  it("別の作品が開かれたら、取込の通知を消す", async () => {
     const { store } = setup();
     await importFile(store, { ...svg, text: "違う" }, options);
     expect(getImportStatus().notice?.tone).toBe("error");
@@ -291,7 +291,7 @@ describe("ジェスチャー・作品の入れ替え・本文の編集", () => {
     expect(getImportStatus().notice).toBeNull();
   });
 
-  it("取込の途中にドロップされたら、取込中であることを知らせ、先の取込が終わったら消す", async () => {
+  it("取込の途中にドロップされたら、取込中であることを通知し、先の取込が終わったら消す", async () => {
     const { store } = setup();
     const gate = deferred<{ width: number; height: number }>();
     const pending = importFile(store, image(), { ...options, measureImage: () => gate.promise });
